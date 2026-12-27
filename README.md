@@ -242,7 +242,9 @@ interface pieces' own transitions.
 
 - `CREDENTIAL_WORDS`: every text of every piece, `{ en, pt }`, Title Case for titles, labels and buttons.
 - `say(words, locale, values?)`: a phrase with its `{name}` values put in.
-- `explainCredentialError(error, locale)`: a known `reason` (the folder API's `forbidden`, `not-found`, `conflict`,
+- `explainCredentialError(error, locale)`: first the account system's `refusal` on a folder API 403
+  (end-to-end-encryption's `FolderApiError`: `prohibition`, `authorization`, `authentication`, `closed`, each its own
+  words in `CREDENTIAL_WORDS.refusal`), else a known `reason` (the folder API's `forbidden`, `not-found`, `conflict`,
   `unauthorized`; an item's `attachment-too-large`, `item-too-large`, `invalid`, `unsupported-version`; an importer's
   `encrypted-export`, `malformed`, `unsupported-format`) in words, anything else as "Something went wrong"; never the
   error's own message.
