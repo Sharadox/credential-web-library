@@ -1,0 +1,42 @@
+@use "style/credential" as *;
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  width: 100%;
+  padding: 12px 0;
+  border-bottom: 1px solid $line;
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+.text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.label {
+  @include row(6px);
+  @include label;
+}
+.value {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  &[data-multiline] {
+    white-space: pre-wrap;
+  }
+  &[data-masked] {
+    letter-spacing: 0.15em;
+  }
+}
+.link {
+  color: inherit;
+  @include focus;
+}
+.actions {
+  justify-content: flex-end;
+}

@@ -1,0 +1,57 @@
+@use "style/credential" as *;
+
+.code {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  width: 100%;
+  padding: 12px 0;
+  border-bottom: 1px solid $line;
+}
+.text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.label {
+  @include label;
+}
+.digits {
+  @include row(12px);
+  font-family: $monospace;
+  font-size: 1.5em;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+.countdown {
+  @include row(6px);
+  color: $soft;
+  font-size: 0.75em;
+  letter-spacing: 0;
+}
+.ring {
+  width: 20px;
+  height: 20px;
+  transform: rotate(-90deg);
+}
+.track {
+  fill: none;
+  stroke: $line;
+  stroke-width: 3;
+}
+.left {
+  fill: none;
+  stroke: $accent;
+  stroke-width: 3;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s linear;
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+.error {
+  color: $soft;
+}

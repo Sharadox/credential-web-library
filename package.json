@@ -1,6 +1,6 @@
 {
   "name": "@sharadox/credential-web-library",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Password manager core for web, extension and mobile clients: end-to-end encrypted credential items (logins with one-time passwords, notes, cards, identities, passkeys), importers and exporters, a password generator, and its interface pieces.",
   "private": false,
   "license": "SEE LICENSE IN LICENSE.md",
@@ -36,10 +36,18 @@
     "access": "public"
   },
   "peerDependencies": {
-    "react": ">=19"
+    "next": ">=16",
+    "react": ">=19",
+    "react-dom": ">=19"
   },
   "peerDependenciesMeta": {
+    "next": {
+      "optional": true
+    },
     "react": {
+      "optional": true
+    },
+    "react-dom": {
       "optional": true
     }
   },
@@ -64,7 +72,9 @@
   },
   "dependencies": {
     "@scure/bip39": "^2.5.0",
-    "@sharadox/end-to-end-encryption-web-library": "0.1.1-development.0",
+    "@sharadox/end-to-end-encryption-web-library": "0.1.2-development.11",
+    "@sharadox/icon-web-library": "0.10.0-development.99",
+    "@sharadox/interface-web-library": "0.7.0-development.131",
     "@sharadox/web-library": "^0.12.1",
     "fflate": "^0.8.4",
     "zod": "^4.6.7"
@@ -86,6 +96,7 @@
     "happy-dom": "^21.0.4",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.2",
+    "next": "16.4.5",
     "prettier": "^3.10.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

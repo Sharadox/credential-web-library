@@ -1,0 +1,39 @@
+@use "style/credential" as *;
+
+.form {
+  @include stack(24px);
+}
+.fields {
+  @include stack(12px);
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 12px;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+  align-items: end;
+  gap: 12px;
+  @media (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.attachment {
+  @include row(12px);
+  justify-content: space-between;
+  width: 100%;
+  padding: 8px 0;
+  border-bottom: 1px solid $line;
+}
+.size {
+  color: $soft;
+  font-size: 0.875em;
+}
+.error {
+  color: $danger;
+}
+.actions {
+  justify-content: flex-start;
+}
