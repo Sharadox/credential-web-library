@@ -4,7 +4,7 @@ What changed in each version of `@sharadox/credential-web-library`, newest first
 
 ## 0.2.1
 
-Logins show a web address field from the start (more added and removed), each checked as an http or https address or a bare host; the item panel shows every web address as a link opening in a new tab with its own copy button.
+Logins show a web address field from the start (more added and removed), each checked as an http or https address or a bare host; the item panel shows every web address as a link opening in a new tab with its own copy button. VaultShareDialog shows account members by their handle through the new `resolveHandle`, and a `rate-limited` refusal (too many lookups) asks the person to wait a minute.
 
 ## 0.2.0
 

@@ -269,3 +269,46 @@ test("a list that can't be read says so; closed, nothing is asked", async () => 
   expect(screen.getByRole("alert").textContent).toContain("Não pode fazer isso neste cofre.");
   expect(client.memberList).toHaveBeenCalledTimes(1);
 });
+
+test("account members are shown by their handle, looked up by account id once each; agents and unknown ones by id", async () => {
+  const client = clientOf();
+  client.memberList.mockResolvedValue([
+    memberOf({ id: "m-owner", identifier: "account-ana", owner: true }),
+    memberOf({ id: "m-rui", identifier: "account-rui" }),
+    memberOf({ id: "m-left", identifier: "account-left" }),
+    memberOf({ id: "m-agent", identifier: "access-7", kind: "access" }),
+  ]);
+  const resolveHandle = vi.fn(async (accountId: string) => {
+    if (accountId === "account-left") throw refusal("not-found");
+    return accountId === "account-ana" ? "ana" : accountId === "account-rui" ? "rui" : null;
+  });
+  await act(async () =>
+    render(
+      <ToastProvider label="Notifications" dismissLabel="Dismiss">
+        <VaultShareDialog
+          locale="en"
+          client={client}
+          resolveAccount={async () => null}
+          resolveHandle={resolveHandle}
+          vault={VAULTS[0]!}
+          open
+          onClose={() => {}}
+        />
+      </ToastProvider>,
+    ),
+  );
+  expect(member("ana").textContent).toContain("Owner");
+  expect(within(member("rui")).getByRole("checkbox", { name: "Write for rui" })).toBeTruthy();
+  expect(member("account-left")).toBeTruthy();
+  expect(member("access-7").textContent).toContain("Agent");
+  expect(resolveHandle.mock.calls.map(([id]) => id).sort()).toEqual(["account-ana", "account-left", "account-rui"]);
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("too many lookups: the person is told to wait", async () => {
+  const { resolveAccount } = await draw();
+  resolveAccount.mockRejectedValueOnce(refusal("rate-limited"));
+  fireEvent.change(screen.getByRole("textbox", { name: "Identifier" }), { target: { value: "marta" } });
+  await press("Add a Member");
+  expect(screen.getByRole("alert").textContent).toContain("Too many lookups. Wait a minute, then try again.");
+});

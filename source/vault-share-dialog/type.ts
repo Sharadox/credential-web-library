@@ -13,6 +13,12 @@ export type VaultShareDialogProperties = {
    * `null` when no account has that Identifier. Agents are added by their Access id, without it.
    */
   resolveAccount: (identifier: string) => Promise<{ accountId: string; fingerprint: string } | null>;
+  /**
+   * The handle (Identifier) of an account member, by its account id (the account library's public key read with
+   * `?account=`), so members are shown by handle, never by name. Without it, or when it answers null or throws, the
+   * member shows by its account id.
+   */
+  resolveHandle?: (accountId: string) => Promise<string | null>;
   /** The vault shared, or the invitation to accept (`vault.invitation`). */
   vault: Vault;
   open: boolean;

@@ -475,6 +475,10 @@ export const CREDENTIAL_WORDS = {
       pt: "Alguém alterou isto ao mesmo tempo. Recarregue e tente novamente.",
     },
     unauthorized: { en: "Sign in again to go on.", pt: "Inicie sessão de novo para continuar." },
+    "rate-limited": {
+      en: "Too many lookups. Wait a minute, then try again.",
+      pt: "Demasiadas pesquisas. Espere um minuto e tente de novo.",
+    },
     "attachment-too-large": {
       en: "The attachments are too large to save.",
       pt: "Os anexos são demasiado grandes para guardar.",

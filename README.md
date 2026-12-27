@@ -354,6 +354,7 @@ Encrypted badge, that the file is NOT encrypted. Files are named `credentials-<y
 ```ts
 { locale, client: Pick<FolderClient, "memberList" | "memberAdd" | "memberSet" | "memberRemove" | "memberAccept">,
   resolveAccount: (identifier: string) => Promise<{ accountId: string; fingerprint: string } | null>,
+  resolveHandle?: (accountId: string) => Promise<string | null>,
   vault: Vault, open: boolean, onClose: () => void, onChanged?: () => void }
 ```
 
@@ -362,8 +363,11 @@ knows an account by its account id, never its Identifier (so a rename never brea
 Identifier, `resolveAccount` finds it (wire it to the account library's public key read), the dialog shows its
 fingerprint (as the encryption library groups it, with a copy button) to compare, and Add {name} sends `memberAdd` with
 the account id; `null` says "No account with that Identifier." An Agent's Access is added by its Access id at once,
-its fingerprint shown after.
-The members (former ones left out): fingerprint, Account or Agent, Owner, Invited, permissions that change at once and
+its fingerprint shown after. A refusal with the reason `rate-limited` (too many lookups) tells the person to wait a
+minute.
+The members (former ones left out), each account shown by its handle (Identifier), never its name: `resolveHandle`
+looks each account id up once (the account library's public key read with `?account=`); without it, or when it finds
+none, the account id shows. For each: fingerprint, Account or Agent, Owner, Invited, permissions that change at once and
 go back when refused, Remove with its warning that the vault's key changes. Without the share permission it is
 read-only. For an invitation: its members to compare, and Accept (`memberAccept`, then `onChanged` and `onClose`).
 
