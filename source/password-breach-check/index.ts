@@ -20,7 +20,8 @@ async function sha1Of(password: string) {
  * device, only the hash's first 5 characters are sent (`GET /range/<prefix>`, padded so the answer's size says
  * nothing, without cookies, cache or referrer), and the other 35 are compared here with the suffixes that come back
  * (padding lines, count 0, never match). The password and its full hash never leave the device and are never
- * logged. A refused answer or a network failure is `{ failed: true }`, never a safe result. Run it only when the
+ * logged. A refused answer, a network failure or anything that throws (hashing included) is `{ failed: true }`, never
+ * a safe result, and the promise never rejects. Run it only when the
  * person asks.
  *
  * @example
@@ -31,12 +32,14 @@ export async function checkPasswordBreach(
   { fetcher = fetch }: PasswordBreachCheckOptions = {},
 ): Promise<PasswordBreachResult> {
   if (!password) return { breached: false, count: 0 };
-  const hash = await sha1Of(password);
-  const prefix = hash.slice(0, 5);
-  const suffix = hash.slice(5);
+  let suffix: string;
   let range: string;
   try {
-    const answer = await fetcher(`${PWNED_PASSWORDS_ORIGIN}/range/${prefix}`, {
+    // Hashing, asking and reading all fail the same way: no WebCrypto, a refused digest, a Content Security Policy
+    // block or no network (a TypeError), a body cut short. Any of them is "couldn't check", never "safe".
+    const hash = await sha1Of(password);
+    suffix = hash.slice(5);
+    const answer = await fetcher(`${PWNED_PASSWORDS_ORIGIN}/range/${hash.slice(0, 5)}`, {
       method: "GET",
       headers: { "Add-Padding": "true" },
       credentials: "omit",

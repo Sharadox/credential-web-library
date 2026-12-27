@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/credential-web-library`, newest first.
 
+## 0.4.2
+
+Check for Leaks never crashes: hashing that throws (no WebCrypto, a refused digest), a fetch that throws (a Content Security Policy block, offline) and an unreadable body all give { failed: true }, and PasswordBreachButton turns a check that throws or rejects into Couldn't check, always clearing its spinner.
+
 ## 0.4.1
 
 The Vaults description says vaults (cofres), never folders (pastas): "Safe places for your items…"; a test keeps every phrase that way.

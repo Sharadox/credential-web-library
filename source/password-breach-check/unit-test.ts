@@ -83,3 +83,31 @@ test("without a fetcher, the page's own fetch is used", async () => {
     globalThis.fetch = original;
   }
 });
+
+test("a fetch that throws a TypeError (a Content Security Policy block, offline) is a failed check", async () => {
+  const blocked = vi.fn(() => Promise.reject(new TypeError("Failed to fetch"))) as unknown as typeof fetch;
+  expect(await checkPasswordBreach("password", { fetcher: blocked })).toEqual({ failed: true });
+  const throwsAtOnce = vi.fn(() => {
+    throw new TypeError("Refused to connect");
+  }) as unknown as typeof fetch;
+  expect(await checkPasswordBreach("password", { fetcher: throwsAtOnce })).toEqual({ failed: true });
+});
+
+test("hashing that throws (no WebCrypto, a refused digest) is a failed check, never a rejection", async () => {
+  const { fetcher, requests } = fakeFetch(PASSWORD_RANGE);
+  const digest = vi.spyOn(crypto.subtle, "digest").mockRejectedValueOnce(new Error("refused"));
+  try {
+    expect(await checkPasswordBreach("password", { fetcher })).toEqual({ failed: true });
+    expect(requests).toHaveLength(0);
+  } finally {
+    digest.mockRestore();
+  }
+});
+
+test("an answer whose body can't be read is a failed check", async () => {
+  const broken = vi.fn(async () => ({
+    status: 200,
+    text: () => Promise.reject(new TypeError("aborted")),
+  })) as unknown as typeof fetch;
+  expect(await checkPasswordBreach("password", { fetcher: broken })).toEqual({ failed: true });
+});
