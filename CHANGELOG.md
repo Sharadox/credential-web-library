@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/credential-web-library`, newest first.
 
+## 0.2.3
+
+Item fields fit phones: each value takes its row, with its Show and Copy buttons beside it while both fit, else under it and icon-only when their words don't fit; the one-time code's groups and countdown never split, and its copy button fits like the others. Playwright browser and visual tests of the item panel (desktop, phone, 320 px, sideways).
+
 ## 0.2.2
 
 Moves to interface-web-library 0.7.1-development.134, the build account-web-library 0.36.0 pins, so one ToastProvider serves both.

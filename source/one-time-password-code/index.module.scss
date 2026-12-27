@@ -1,16 +1,18 @@
 @use "style/credential" as *;
 
+// Laid out like an item's other fields: the code takes the row, its copy button beside it or under it.
 .code {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
+  gap: 8px 12px;
   width: 100%;
   padding: 12px 0;
   border-bottom: 1px solid $line;
 }
 .text {
   display: flex;
+  flex: 1 1 16rem;
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
@@ -19,15 +21,20 @@
 .label {
   @include label;
 }
+// The code's two groups never split; the countdown goes under the code only when both can't share the line.
 .digits {
-  @include row(12px);
+  @include row(4px 12px);
   font-family: $monospace;
   font-size: 1.5em;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.08em;
 }
+.group {
+  white-space: nowrap;
+}
 .countdown {
   @include row(6px);
+  white-space: nowrap;
   color: $soft;
   font-size: 0.75em;
   letter-spacing: 0;
@@ -51,6 +58,12 @@
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
+}
+.actions {
+  flex: 0 1 auto;
+  justify-content: flex-end;
+  min-width: 0;
+  margin-inline-start: auto;
 }
 .error {
   color: $soft;

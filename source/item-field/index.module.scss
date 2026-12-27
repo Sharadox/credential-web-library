@@ -1,10 +1,12 @@
 @use "style/credential" as *;
 
+// The value takes the row; its buttons sit beside it while both fit, else on their own row under it, showing only
+// their icons when even that row is too narrow for their words.
 .field {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
+  gap: 8px 12px;
   width: 100%;
   padding: 12px 0;
   border-bottom: 1px solid $line;
@@ -14,6 +16,7 @@
 }
 .text {
   display: flex;
+  flex: 1 1 16rem;
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
@@ -38,5 +41,8 @@
   @include focus;
 }
 .actions {
+  flex: 0 1 auto;
   justify-content: flex-end;
+  min-width: 0;
+  margin-inline-start: auto;
 }
