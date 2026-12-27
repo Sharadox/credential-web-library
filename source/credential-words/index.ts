@@ -253,6 +253,21 @@ export const CREDENTIAL_WORDS = {
     monthNone: { en: "Not Set", pt: "Não Indicado" },
     brandNone: { en: "Not Set", pt: "Não Indicada" },
   },
+  breach: {
+    check: { en: "Check for Leaks", pt: "Procurar em Fugas" },
+    checking: { en: "Checking…", pt: "A procurar…" },
+    found: { en: "Found in {count} leaks: change it.", pt: "Encontrada em {count} fugas: altere-a." },
+    foundOne: { en: "Found in 1 leak: change it.", pt: "Encontrada em 1 fuga: altere-a." },
+    notFound: { en: "Not found in known leaks.", pt: "Não encontrada em fugas conhecidas." },
+    failed: {
+      en: "Couldn't check. Try again in a moment.",
+      pt: "Não foi possível procurar. Tente de novo daqui a pouco.",
+    },
+    explain: {
+      en: "Only the first 5 characters of the password's SHA-1 hash go to Have I Been Pwned. The password never leaves this device.",
+      pt: "Só os primeiros 5 caracteres do hash SHA-1 da palavra-passe vão para o Have I Been Pwned. A palavra-passe nunca sai deste dispositivo.",
+    },
+  },
   oneTimePassword: {
     remaining: { en: "{seconds} s left", pt: "Faltam {seconds} s" },
     code: { en: "Code", pt: "Código" },

@@ -24,6 +24,7 @@ import {
 } from "@sharadox/credential-web-library/credential-words";
 import { parseOneTimePassword } from "@sharadox/credential-web-library/one-time-password";
 import { PasswordGenerator } from "@sharadox/credential-web-library/password-generator";
+import { PasswordBreachButton } from "@sharadox/credential-web-library/password-breach-button";
 import styles from "./index.module.scss";
 import type { CredentialItem } from "@sharadox/credential-web-library/credential-item/type";
 import type { StoredItem } from "@sharadox/credential-web-library/credential-store/type";
@@ -133,6 +134,7 @@ export function ItemForm({
   onCancel,
   now = () => new Date(),
   crypto = globalThis.crypto,
+  breachCheck,
 }: ItemFormProperties) {
   const { notify } = useToast();
   const words = CREDENTIAL_WORDS.form;
@@ -252,6 +254,7 @@ export function ItemForm({
                 </ButtonGroup>
               }
             />
+            <PasswordBreachButton locale={locale} password={draft.password} check={breachCheck} />
             {draft.urls.map((url, index) => (
               <TextField
                 key={index}

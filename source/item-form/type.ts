@@ -1,5 +1,6 @@
 import type { CredentialItemKind } from "@sharadox/credential-web-library/credential-item/type";
 import type { CredentialStore, StoredItem } from "@sharadox/credential-web-library/credential-store/type";
+import type { PasswordBreachResult } from "@sharadox/credential-web-library/password-breach-check/type";
 import type { CredentialLocale } from "@sharadox/credential-web-library/credential-words/type";
 
 /**
@@ -30,4 +31,6 @@ export type ItemFormProperties = {
   now?: () => Date;
   /** WebCrypto, for the generator and attachment identifiers (the platform's unless told). */
   crypto?: Crypto;
+  /** Check for Leaks on a login's password (`checkPasswordBreach` unless told: tests pass their own). */
+  breachCheck?: (password: string) => Promise<PasswordBreachResult>;
 };

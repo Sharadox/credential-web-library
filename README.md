@@ -97,6 +97,18 @@ const code = await generateOneTimePassword({ configuration });
   `very-weak` (< 28 bits), `weak` (< 40), `fair` (< 60), `strong` (< 90) or `very-strong`.
 - `randomIndex(count, { crypto? })`: an unbiased whole number below `count`.
 
+### `password-breach-check`: Have I Been Pwned
+
+- `checkPasswordBreach(password, { fetcher? }): Promise<{ breached: boolean, count: number } | { failed: true }>`:
+  whether a password is among Have I Been Pwned's known leaks, by k-anonymity. The password is hashed with SHA-1 on
+  the device (`crypto.subtle.digest`: the API's format, not our cryptography), only the hash's first 5 characters
+  are sent (`GET https://api.pwnedpasswords.com/range/<PREFIX>`, header `Add-Padding: true`, `credentials: "omit"`,
+  `cache: "no-store"`, `referrerPolicy: "no-referrer"`, no key), and the other 35 are compared on the device with the
+  suffixes that come back; padding lines (count 0) never match. The password and the full hash never leave the device
+  and are never logged. A network failure or any answer but 200 is `{ failed: true }`, never "safe". Run it only when
+  the person asks.
+- `PWNED_PASSWORDS_ORIGIN`: `https://api.pwnedpasswords.com`, the origin a site adds to its `connect-src`.
+
 ### `csv-parse`, `csv-write`
 
 RFC 4180 (no CSV helper existed in `@sharadox/web-library`).
@@ -268,14 +280,15 @@ with `trash`.
 ```ts
 { locale, store, item: StoredItem | undefined, vaults: readonly Vault[], back?: { href, label? },
   onEdit?: () => void, onChange?: (item: StoredItem) => void, clipboardClearAfter?: number /* ms */,
-  clipboard?: ClipboardTarget, download?: (file: { name, mediaType, content: Uint8Array }) => void }
+  clipboard?: ClipboardTarget, download?: (file: { name, mediaType, content: Uint8Array }) => void,
+  breachCheck?: (password: string) => Promise<PasswordBreachResult> /* checkPasswordBreach */ }
 ```
 
 One item as an interface `DetailPanel`: the back link, its name, its kind (or In the Trash), its vault, dates and the
 End-to-End Encrypted badge; Edit (only in a vault it may write to; Restore for an item in the trash) and More Actions:
 Move (to another vault it may write to), Delete (to the trash), Restore, each in its own dialog, each shown at once and
 handed to `onChange` once the store took it. Tabs: Details (every value with `ItemField`, the one-time password with
-`OneTimePasswordCode`), Password History, Passkeys and Attachments (each downloadable), the last three only when there
+`OneTimePasswordCode`, and a login's password followed by `PasswordBreachButton`), Password History, Passkeys and Attachments (each downloadable), the last three only when there
 is something in them.
 
 ### `item-field`: `ItemField`
@@ -296,7 +309,7 @@ button (labelled Web Address, numbered when there are several).
 ```ts
 { locale, store, vaultId: string, item?: StoredItem, kind?: "login" | "note" | "card" | "identity",
   onChange?: (item: StoredItem | null, state: "pending" | "saved" | "reverted") => void, onCancel: () => void,
-  now?: () => Date, crypto?: Crypto }
+  now?: () => Date, crypto?: Crypto, breachCheck?: (password: string) => Promise<PasswordBreachResult> }
 ```
 
 Create (`kind`, login unless told) or edit (`item`): the kind's fields (a login's password with Show and Generate,
@@ -308,6 +321,18 @@ removed, hidden or not) and attachments (added from files, removed; over `ATTACH
 error and nothing added). Errors show as they are typed (the name's once Save was pressed). Save calls `onChange`
 with `pending` at once (a new item has the id `""` until saved), then `saved` (close the form) or `reverted` (the item
 as it was, null for a new one; a notification says why, and the form keeps what was typed).
+
+### `password-breach-button`: `PasswordBreachButton`
+
+```ts
+{ locale, password: string, check?: (password: string) => Promise<PasswordBreachResult> /* checkPasswordBreach */ }
+```
+
+Check for Leaks: asks only when pressed (a spinner while it runs), then says "Found in N leaks: change it." (danger),
+"Not found in known leaks." (success) or "Couldn't check. Try again in a moment." (never shown as safe), with a line
+saying that only the first 5 characters of the password's SHA-1 hash go to Have I Been Pwned. A result belongs to its
+password: it goes when the password changes, and an answer for an older one is dropped. Nothing shows without a
+password. `ItemPanel` shows it under a login's password and `ItemForm` under the password field, beside Generate.
 
 ### `one-time-password-code`: `OneTimePasswordCode`
 
