@@ -1,0 +1,11 @@
+@use "style/credential" as *;
+
+.table {
+  @include stack(16px);
+}
+.name {
+  font-weight: 600;
+}
+.summary {
+  color: $soft;
+}

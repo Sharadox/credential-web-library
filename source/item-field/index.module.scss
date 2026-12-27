@@ -1,0 +1,48 @@
+@use "style/credential" as *;
+
+// The value takes the row; its buttons sit beside it while both fit, else on their own row under it, showing only
+// their icons when even that row is too narrow for their words.
+.field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  width: 100%;
+  padding: 12px 0;
+  border-bottom: 1px solid $line;
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+.text {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.label {
+  @include row(6px);
+  @include label;
+}
+.value {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  &[data-multiline] {
+    white-space: pre-wrap;
+  }
+  &[data-masked] {
+    letter-spacing: 0.15em;
+  }
+}
+.link {
+  color: inherit;
+  @include focus;
+}
+.actions {
+  flex: 0 1 auto;
+  justify-content: flex-end;
+  min-width: 0;
+  margin-inline-start: auto;
+}

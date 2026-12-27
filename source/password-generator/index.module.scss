@@ -1,0 +1,38 @@
+@use "style/credential" as *;
+
+.generator {
+  @include stack(16px);
+}
+.result {
+  display: block;
+  width: 100%;
+  min-height: 2.6em;
+  padding: 12px 16px;
+  border: 1px solid $line;
+  border-radius: $small-radius;
+  background: $surface;
+  font-family: $monospace;
+  font-size: 1.125em;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.strength {
+  @include row(8px);
+  color: $soft;
+  font-size: 0.875em;
+}
+.options {
+  @include stack(12px);
+  padding-top: 12px;
+}
+.sets {
+  @include row(8px 16px);
+}
+.hint {
+  color: $soft;
+  font-size: 0.875em;
+}
+.actions {
+  justify-content: flex-start;
+  width: 100%;
+}

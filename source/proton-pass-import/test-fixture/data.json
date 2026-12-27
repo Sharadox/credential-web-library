@@ -1,0 +1,439 @@
+{
+  "version": "1.25.0",
+  "userId": "dXNlci1pZGVudGlmaWVyLWZvci10ZXN0cw==",
+  "encrypted": false,
+  "vaults": {
+    "c2hhcmUtcGVyc29uYWw=": {
+      "name": "Personal",
+      "description": "Personal vault",
+      "display": {
+        "color": 0,
+        "icon": 0
+      },
+      "folders": [],
+      "items": [
+        {
+          "itemId": "aXRlbS1sb2dpbg==",
+          "shareId": "c2hhcmUtcGVyc29uYWw=",
+          "folderId": null,
+          "data": {
+            "metadata": {
+              "name": "Bank",
+              "note": "Main account",
+              "itemUuid": "0a1b2c3d"
+            },
+            "extraFields": [
+              {
+                "fieldName": "Customer number",
+                "type": "text",
+                "data": {
+                  "content": "123-456"
+                }
+              },
+              {
+                "fieldName": "Security answer",
+                "type": "hidden",
+                "data": {
+                  "content": "blue whale"
+                }
+              },
+              {
+                "fieldName": "Second factor",
+                "type": "totp",
+                "data": {
+                  "totpUri": "otpauth://totp/Backup?secret=GEZDGNBVGY3TQOJQ"
+                }
+              },
+              {
+                "fieldName": "Opened",
+                "type": "timestamp",
+                "data": {
+                  "timestamp": "2024-01-02"
+                }
+              }
+            ],
+            "type": "login",
+            "content": {
+              "itemEmail": "ana@mail.example",
+              "itemUsername": "ana.silva",
+              "password": "correct horse battery",
+              "urls": ["https://bank.example/", "https://app.bank.example/"],
+              "totpUri": "otpauth://totp/Bank:ana?secret=JBSWY3DPEHPK3PXP&issuer=Bank&algorithm=SHA1&digits=6&period=30",
+              "passkeys": [],
+              "autofillUrls": [
+                {
+                  "url": "https://bank.example/",
+                  "mode": 0
+                }
+              ]
+            }
+          },
+          "state": 1,
+          "aliasEmail": null,
+          "contentFormatVersion": 8,
+          "createTime": 1707735320,
+          "modifyTime": 1707735349,
+          "pinned": true,
+          "files": []
+        },
+        {
+          "itemId": "aXRlbS1vbGQtbG9naW4=",
+          "shareId": "c2hhcmUtcGVyc29uYWw=",
+          "data": {
+            "metadata": {
+              "name": "Old forum",
+              "note": "",
+              "itemUuid": "1b2c3d4e"
+            },
+            "extraFields": [],
+            "type": "login",
+            "content": {
+              "username": "ana@forum.example",
+              "password": "old-password",
+              "urls": [],
+              "totpUri": "not-base32!"
+            }
+          },
+          "state": 1,
+          "aliasEmail": null,
+          "contentFormatVersion": 1,
+          "createTime": 1689182868,
+          "modifyTime": 1689182868,
+          "pinned": false
+        },
+        {
+          "itemId": "aXRlbS1wYXNza2V5",
+          "shareId": "c2hhcmUtcGVyc29uYWw=",
+          "data": {
+            "metadata": {
+              "name": "Passkey site",
+              "note": "",
+              "itemUuid": "2c3d4e5f"
+            },
+            "extraFields": [
+              {
+                "fieldName": "Recovery",
+                "type": "hidden",
+                "data": {
+                  "content": "ABCDEFGH"
+                }
+              },
+              "not a field",
+              {
+                "fieldName": "Code",
+                "type": "totp",
+                "data": {
+                  "totpUri": "otpauth://totp/Passkey?secret=GEZDGNBVGY3TQOJQ"
+                }
+              }
+            ],
+            "type": "login",
+            "content": {
+              "itemEmail": "",
+              "itemUsername": "ana",
+              "password": "",
+              "urls": ["https://passkey.example/"],
+              "totpUri": "",
+              "passkeys": [
+                {
+                  "keyId": "a2V5",
+                  "content": "cHJvdG9uLW93bi1mb3JtYXQ=",
+                  "domain": "passkey.example",
+                  "rpId": "passkey.example",
+                  "rpName": "Passkey Example",
+                  "userName": "ana",
+                  "userDisplayName": "Ana",
+                  "userId": "dXNlcg==",
+                  "createTime": 1714982805,
+                  "note": "",
+                  "credentialId": "Y3JlZGVudGlhbA==",
+                  "userHandle": "dXNlcg=="
+                }
+              ]
+            }
+          },
+          "state": 1,
+          "aliasEmail": null,
+          "contentFormatVersion": 6,
+          "createTime": 1714982805,
+          "modifyTime": 1714982805,
+          "pinned": false
+        },
+        {
+          "itemId": "aXRlbS1ub3Rl",
+          "shareId": "c2hhcmUtcGVyc29uYWw=",
+          "data": {
+            "metadata": {
+              "name": "Wi-Fi at home",
+              "note": "The router is in the hall.",
+              "itemUuid": "3d4e5f60"
+            },
+            "extraFields": [],
+            "type": "note",
+            "content": {}
+          },
+          "state": 1,
+          "aliasEmail": null,
+          "contentFormatVersion": 6,
+          "createTime": 1706621831,
+          "modifyTime": 1707735222,
+          "pinned": false
+        },
+        {
+          "itemId": "aXRlbS10cmFzaGVk",
+          "shareId": "c2hhcmUtcGVyc29uYWw=",
+          "data": {
+            "metadata": {
+              "name": "Deleted shop",
+              "note": "",
+              "itemUuid": "4e5f6071"
+            },
+            "extraFields": [],
+            "type": "login",
+            "content": {
+              "itemEmail": "",
+              "itemUsername": "x",
+              "password": "trashed-password",
+              "urls": []
+            }
+          },
+          "state": 2,
+          "aliasEmail": null,
+          "contentFormatVersion": 6,
+          "createTime": 1706621831,
+          "modifyTime": 1707735222,
+          "pinned": false
+        },
+        {
+          "itemId": "aXRlbS1hbGlhcw==",
+          "shareId": "c2hhcmUtcGVyc29uYWw=",
+          "data": {
+            "metadata": {
+              "name": "Newsletters",
+              "note": "For shops",
+              "itemUuid": "5f607182"
+            },
+            "extraFields": [],
+            "type": "alias",
+            "content": {}
+          },
+          "state": 1,
+          "aliasEmail": "newsletters.quiet123@passmail.example",
+          "contentFormatVersion": 6,
+          "createTime": 1724231555,
+          "modifyTime": 1724231555,
+          "pinned": false
+        }
+      ]
+    },
+    "c2hhcmUtd29yaw==": {
+      "name": "Work",
+      "description": "",
+      "display": {
+        "color": 2,
+        "icon": 2
+      },
+      "items": [
+        {
+          "itemId": "aXRlbS1jYXJk",
+          "shareId": "c2hhcmUtd29yaw==",
+          "data": {
+            "metadata": {
+              "name": "Company card",
+              "note": "Expenses only",
+              "itemUuid": "60718293"
+            },
+            "extraFields": [],
+            "type": "creditCard",
+            "content": {
+              "cardholderName": "Ana Silva",
+              "cardType": 2,
+              "number": "4242424242424242",
+              "verificationNumber": "123",
+              "expirationDate": "2029-03",
+              "pin": "9876"
+            }
+          },
+          "state": 1,
+          "aliasEmail": null,
+          "contentFormatVersion": 6,
+          "createTime": 1707735447,
+          "modifyTime": 1707735447,
+          "pinned": false
+        },
+        {
+          "itemId": "aXRlbS1pZGVudGl0eQ==",
+          "shareId": "c2hhcmUtd29yaw==",
+          "data": {
+            "metadata": {
+              "name": "Ana at work",
+              "note": "",
+              "itemUuid": "718293a4"
+            },
+            "extraFields": [],
+            "type": "identity",
+            "content": {
+              "fullName": "Ana Maria Silva",
+              "email": "ana@company.example",
+              "phoneNumber": "+351 912 345 678",
+              "firstName": "",
+              "middleName": "",
+              "lastName": "",
+              "birthdate": "1990-05-01",
+              "gender": "",
+              "extraPersonalDetails": [
+                {
+                  "fieldName": "Nickname",
+                  "type": "text",
+                  "data": {
+                    "content": "Aninhas"
+                  }
+                }
+              ],
+              "organization": "",
+              "streetAddress": "Rua do Sol 1",
+              "zipOrPostalCode": "8135-000",
+              "city": "Almancil",
+              "stateOrProvince": "Faro",
+              "countryOrRegion": "Portugal",
+              "floor": "2",
+              "county": "",
+              "extraAddressDetails": [],
+              "socialSecurityNumber": "123456789",
+              "passportNumber": "P1234567",
+              "licenseNumber": "L-998877",
+              "website": "",
+              "xHandle": "",
+              "secondPhoneNumber": "",
+              "linkedin": "",
+              "reddit": "",
+              "facebook": "",
+              "yahoo": "",
+              "instagram": "",
+              "extraContactDetails": [],
+              "company": "Example Lda",
+              "jobTitle": "Designer",
+              "personalWebsite": "",
+              "workPhoneNumber": "",
+              "workEmail": "",
+              "extraWorkDetails": [],
+              "extraSections": [
+                {
+                  "sectionName": "Health",
+                  "sectionFields": [
+                    {
+                      "fieldName": "Blood type",
+                      "type": "hidden",
+                      "data": {
+                        "content": "O+"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "state": 1,
+          "aliasEmail": null,
+          "contentFormatVersion": 6,
+          "createTime": 1724164758,
+          "modifyTime": 1724164758,
+          "pinned": false
+        },
+        {
+          "itemId": "aXRlbS13aWZp",
+          "shareId": "c2hhcmUtd29yaw==",
+          "data": {
+            "metadata": {
+              "name": "Office Wi-Fi",
+              "note": "",
+              "itemUuid": "8293a4b5"
+            },
+            "extraFields": [],
+            "type": "wifi",
+            "content": {
+              "ssid": "Office",
+              "password": "wifi-password",
+              "security": 2,
+              "sections": [
+                {
+                  "sectionName": "Router",
+                  "sectionFields": [
+                    {
+                      "fieldName": "Admin",
+                      "type": "hidden",
+                      "data": {
+                        "content": "router-admin"
+                      }
+                    },
+                    "not a field"
+                  ]
+                },
+                "not a section"
+              ]
+            }
+          },
+          "state": 1,
+          "aliasEmail": null,
+          "contentFormatVersion": 8,
+          "createTime": 1790867933,
+          "modifyTime": 1790867942,
+          "pinned": false
+        },
+        {
+          "itemId": "aXRlbS1zc2g=",
+          "shareId": "c2hhcmUtd29yaw==",
+          "data": {
+            "metadata": {
+              "name": "Server key",
+              "note": "",
+              "itemUuid": "93a4b5c6"
+            },
+            "extraFields": [],
+            "type": "sshKey",
+            "content": {
+              "privateKey": "-----BEGIN OPENSSH PRIVATE KEY-----\nAAAA\n-----END OPENSSH PRIVATE KEY-----",
+              "publicKey": "ssh-ed25519 AAAA ana@laptop",
+              "sections": []
+            }
+          },
+          "state": 1,
+          "aliasEmail": null,
+          "contentFormatVersion": 8,
+          "createTime": 1790867933,
+          "modifyTime": 1790867942,
+          "pinned": false
+        },
+        {
+          "itemId": "aXRlbS1icm9rZW4=",
+          "shareId": "c2hhcmUtd29yaw==",
+          "data": {
+            "type": "login"
+          },
+          "state": 1
+        },
+        "not an item",
+        {
+          "itemId": "bm8tY29udGVudA==",
+          "data": {
+            "metadata": {
+              "name": "No content",
+              "note": ""
+            },
+            "type": "note"
+          },
+          "state": 1
+        }
+      ]
+    },
+    "c2hhcmUtZW1wdHk=": {
+      "name": "",
+      "description": "",
+      "display": {
+        "color": 0,
+        "icon": 0
+      },
+      "items": []
+    }
+  }
+}

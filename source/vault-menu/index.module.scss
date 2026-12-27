@@ -1,0 +1,17 @@
+@use "style/credential" as *;
+
+.menu {
+  @include stack(16px);
+}
+.pending {
+  @include row(8px);
+  padding: 8px 12px;
+  color: $soft;
+}
+.invitation {
+  @include row(8px);
+  justify-content: space-between;
+  width: 100%;
+  padding: 8px 0;
+  border-bottom: 1px solid $line;
+}

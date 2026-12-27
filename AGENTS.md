@@ -25,7 +25,9 @@ Password manager core for web, extension and mobile clients: end-to-end encrypte
 ## Commands
 
 - **Install:** `pnpm install` (pnpm is pinned in `package.json`; Node is the current LTS).
-- **Test:** `pnpm test:unit` (Vitest, 100% coverage), `pnpm test:benchmark`.
+- **Test:** `pnpm test:unit` (Vitest, 100% coverage), `pnpm test:benchmark`, `pnpm test:end-to-end` (Playwright: the
+  pieces' fixtures, `source/<piece>/test-fixture/index.tsx`, served by Vite with `pnpm visual:start`, checked on a desktop,
+  a phone, at 320 px and turned sideways, with screenshots kept in `source/<piece>/snapshot/`; give it its own `PORT`).
 - **Build:** `pnpm build`.
 - **Lint:** `pnpm lint`, `pnpm type-check`, `pnpm format:check` (`pnpm format` fixes it).
 - **Documentation:** `pnpm documentation:build` (TypeDoc).

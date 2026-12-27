@@ -1,0 +1,12 @@
+type,name,url,email,username,password,note,totp,createTime,modifyTime,vault
+note,Wi-Fi at home,,,,,The router is in the hall.,,1706621831,1707735222,Personal
+login,Bank,"https://bank.example/, https://app.bank.example/",ana@mail.example,ana.silva,correct horse battery,Main account,otpauth://totp/Bank:ana?issuer=Bank&secret=JBSWY3DPEHPK3PXP&algorithm=SHA1&digits=6&period=30,1707735320,1707735349,Personal
+alias,Newsletters,,newsletters.quiet123@passmail.example,,,For shops,,1724231555,1724231555,Personal
+creditCard,Company card,,,,,"{""cardholderName"":""Ana Silva"",""cardType"":3,""number"":""5555555555554444"",""verificationNumber"":""321"",""expirationDate"":""2030-11"",""pin"":""1111"",""note"":""Expenses only""}",,1707735447,1707735447,Work
+identity,Ana at work,,,,,"{""fullName"":""Ana Silva"",""email"":""ana@company.example"",""phoneNumber"":"""",""firstName"":""Ana"",""lastName"":""Silva"",""city"":""Almancil""}",,1724164758,1724164758,Work
+creditCard,Broken card,,,,,not json,,1707735447,1707735447,Work
+creditCard,Odd card,,,,,"{""number"":""1"",""expirationDate"":""03/29""}",,,,Work
+creditCard,Bare card,,,,,"{""number"":""2"",""expirationDate"":""""}",,,,Work
+identity,Solo,,,,,"{""fullName"":""Madonna""}",,,,Work
+wifi,Office Wi-Fi,,,,,Router in the hall,,1790867933,1790867942,
+,,,,,,,,,,

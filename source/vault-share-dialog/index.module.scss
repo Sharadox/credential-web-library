@@ -1,0 +1,38 @@
+@use "style/credential" as *;
+
+.dialog {
+  @include stack(24px);
+}
+.fields {
+  @include stack(12px);
+}
+.permissions {
+  @include row(8px 16px);
+}
+.member {
+  @include stack(8px);
+  padding: 12px 0;
+  border-bottom: 1px solid $line;
+}
+.who {
+  @include row(8px);
+}
+.fingerprint {
+  @include row(8px);
+  font-family: $monospace;
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
+}
+.added {
+  @include stack(8px);
+  padding: 12px 16px;
+  border: 1px solid $line;
+  border-radius: $small-radius;
+}
+.note {
+  @include row(8px);
+  color: $soft;
+}
+.actions {
+  justify-content: flex-start;
+}

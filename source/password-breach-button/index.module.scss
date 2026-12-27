@@ -1,0 +1,32 @@
+@use "style/credential" as *;
+
+// The button and what came back on one line while they fit, the result under it on a narrow screen; the line saying
+// what is sent below both.
+.check {
+  @include stack(6px);
+  align-items: flex-start;
+  width: 100%;
+  padding: 12px 0;
+  border-bottom: 1px solid $line;
+  text-align: start;
+}
+.row {
+  @include row(8px 12px);
+}
+.result {
+  font-weight: 600;
+  &[data-tone="danger"] {
+    color: $danger;
+  }
+  &[data-tone="success"] {
+    color: var(--interface-success, #1e7d43);
+  }
+  &[data-tone="neutral"] {
+    color: $soft;
+  }
+}
+.explain {
+  margin: 0;
+  color: $soft;
+  font-size: 0.8125em;
+}

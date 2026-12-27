@@ -1,0 +1,198 @@
+{
+  "encrypted": false,
+  "folders": [
+    { "id": "4d1c5a2e-9b7f-4e3a-8c21-0f6b7d9e1a01", "name": "Finance" },
+    { "id": "4d1c5a2e-9b7f-4e3a-8c21-0f6b7d9e1a02", "name": "Empty folder" }
+  ],
+  "items": [
+    {
+      "passwordHistory": [{ "lastUsedDate": "2025-06-01T09:00:00.000Z", "password": "older-password" }],
+      "revisionDate": "2026-03-02T10:11:12.000Z",
+      "creationDate": "2025-01-05T08:00:00.000Z",
+      "deletedDate": null,
+      "id": "b1a0c3d4-0000-4000-8000-000000000001",
+      "organizationId": null,
+      "folderId": "4d1c5a2e-9b7f-4e3a-8c21-0f6b7d9e1a01",
+      "type": 1,
+      "reprompt": 0,
+      "name": "Bank",
+      "notes": "Main account",
+      "favorite": true,
+      "fields": [
+        { "name": "Customer number", "value": "123-456", "type": 0, "linkedId": null },
+        { "name": "Security answer", "value": "blue whale", "type": 1, "linkedId": null },
+        { "name": "Business", "value": "true", "type": 2, "linkedId": null },
+        { "name": "Linked username", "value": null, "type": 3, "linkedId": 100 }
+      ],
+      "login": {
+        "fido2Credentials": [
+          {
+            "credentialId": "6f1e8a52-3c4d-4b5e-9f60-718293a4b5c6",
+            "keyType": "public-key",
+            "keyAlgorithm": "ECDSA",
+            "keyCurve": "P-256",
+            "keyValue": "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg",
+            "rpId": "bank.example",
+            "userHandle": "dXNlci1oYW5kbGU",
+            "userName": "ana.silva",
+            "counter": "7",
+            "rpName": "Bank Example",
+            "userDisplayName": "Ana Silva",
+            "discoverable": "true",
+            "creationDate": "2025-02-01T12:00:00.000Z"
+          }
+        ],
+        "uris": [
+          { "match": null, "uri": "https://bank.example/login" },
+          { "match": 3, "uri": "https://app.bank.example/" }
+        ],
+        "username": "ana.silva",
+        "password": "correct horse battery",
+        "totp": "otpauth://totp/Bank:ana?secret=JBSWY3DPEHPK3PXP&issuer=Bank"
+      },
+      "collectionIds": null
+    },
+    {
+      "revisionDate": "2026-03-02T10:11:12.000Z",
+      "creationDate": "2025-01-05T08:00:00.000Z",
+      "deletedDate": null,
+      "id": "b1a0c3d4-0000-4000-8000-000000000002",
+      "organizationId": null,
+      "folderId": null,
+      "type": 1,
+      "reprompt": 0,
+      "name": "Mail",
+      "notes": null,
+      "favorite": false,
+      "login": {
+        "uris": null,
+        "username": "ana@mail.example",
+        "password": "mail-password",
+        "totp": "jbsw y3dp ehpk 3pxp",
+        "fido2Credentials": [
+          {
+            "credentialId": "b64.Y3JlZGVudGlhbC1pZA",
+            "keyType": "public-key",
+            "keyAlgorithm": "ECDSA",
+            "keyCurve": "P-256",
+            "keyValue": "a2V5",
+            "rpId": "mail.example",
+            "counter": "",
+            "discoverable": "false",
+            "creationDate": "2025-02-01T12:00:00.000Z"
+          }
+        ]
+      },
+      "collectionIds": null
+    },
+    {
+      "revisionDate": "2026-03-02T10:11:12.000Z",
+      "creationDate": "2025-01-05T08:00:00.000Z",
+      "deletedDate": null,
+      "id": "b1a0c3d4-0000-4000-8000-000000000003",
+      "folderId": null,
+      "type": 2,
+      "name": "Recovery codes",
+      "notes": "1111 2222 3333",
+      "favorite": false,
+      "secureNote": { "type": 0 },
+      "collectionIds": null
+    },
+    {
+      "revisionDate": "2026-03-02T10:11:12.000Z",
+      "creationDate": "2025-01-05T08:00:00.000Z",
+      "deletedDate": null,
+      "id": "b1a0c3d4-0000-4000-8000-000000000004",
+      "folderId": "4d1c5a2e-9b7f-4e3a-8c21-0f6b7d9e1a01",
+      "type": 3,
+      "name": "Company card",
+      "notes": null,
+      "favorite": false,
+      "card": {
+        "cardholderName": "Ana Silva",
+        "brand": "Amex",
+        "number": "378282246310005",
+        "expMonth": "4",
+        "expYear": "2030",
+        "code": "1234"
+      },
+      "collectionIds": null
+    },
+    {
+      "revisionDate": "2026-03-02T10:11:12.000Z",
+      "creationDate": "2025-01-05T08:00:00.000Z",
+      "deletedDate": null,
+      "id": "b1a0c3d4-0000-4000-8000-000000000005",
+      "folderId": null,
+      "type": 4,
+      "name": "Ana",
+      "notes": null,
+      "favorite": false,
+      "identity": {
+        "title": "Ms",
+        "firstName": "Ana",
+        "middleName": "Maria",
+        "lastName": "Silva",
+        "address1": "Rua do Sol 1",
+        "address2": "Floor 2",
+        "address3": "Door B",
+        "city": "Almancil",
+        "state": "Faro",
+        "postalCode": "8135-000",
+        "country": "PT",
+        "company": "Example Lda",
+        "email": "ana@company.example",
+        "phone": "+351 912 345 678",
+        "ssn": "123456789",
+        "username": "ana.s",
+        "passportNumber": "P1234567",
+        "licenseNumber": "L-998877"
+      },
+      "collectionIds": null
+    },
+    {
+      "revisionDate": "2026-03-02T10:11:12.000Z",
+      "creationDate": "2025-01-05T08:00:00.000Z",
+      "deletedDate": null,
+      "id": "b1a0c3d4-0000-4000-8000-000000000006",
+      "folderId": null,
+      "type": 5,
+      "name": "Server key",
+      "notes": null,
+      "favorite": false,
+      "sshKey": {
+        "privateKey": "-----BEGIN OPENSSH PRIVATE KEY-----\nAAAA\n-----END OPENSSH PRIVATE KEY-----",
+        "publicKey": "ssh-ed25519 AAAA ana@laptop",
+        "keyFingerprint": "SHA256:abcdef"
+      },
+      "collectionIds": null
+    },
+    {
+      "revisionDate": "2026-03-02T10:11:12.000Z",
+      "creationDate": "2025-01-05T08:00:00.000Z",
+      "deletedDate": "2026-04-01T00:00:00.000Z",
+      "id": "b1a0c3d4-0000-4000-8000-000000000007",
+      "folderId": null,
+      "type": 1,
+      "name": "Old shop",
+      "notes": null,
+      "favorite": false,
+      "login": { "username": "x", "password": "trashed-password", "uris": [], "totp": null },
+      "collectionIds": null
+    },
+    {
+      "revisionDate": "2026-03-02T10:11:12.000Z",
+      "creationDate": "2025-01-05T08:00:00.000Z",
+      "deletedDate": null,
+      "id": "b1a0c3d4-0000-4000-8000-000000000008",
+      "folderId": null,
+      "type": 9,
+      "name": "Passport",
+      "notes": null,
+      "favorite": false,
+      "passport": { "number": "P7654321", "issuingCountry": "PT", "expiry": 2031 },
+      "collectionIds": null
+    },
+    { "id": "b1a0c3d4-0000-4000-8000-000000000009", "type": 1, "name": 42 }
+  ]
+}
