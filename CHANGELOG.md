@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/credential-web-library`, newest first.
 
+## 0.3.0
+
+The Personal vault is the account's one default folder: vaultEnsure makes it with default: true and, when another tab or device made it first (default-exists), uses the listed default; Vault.default says which; a vault only named Personal doesn't count. end-to-end-encryption-web-library 0.3.0-development.17.
+
 ## 0.2.2
 
 Moves to interface-web-library 0.7.1-development.134, the build account-web-library 0.36.0 pins, so one ToastProvider serves both.

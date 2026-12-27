@@ -1,3 +1,4 @@
+import { FolderApiError } from "@sharadox/end-to-end-encryption-web-library/folder-api-error";
 import { z } from "zod";
 import type { Folder, Item } from "@sharadox/end-to-end-encryption-web-library/folder-client/type";
 import { parseCredentialItem } from "@sharadox/credential-web-library/credential-item";
@@ -39,7 +40,10 @@ const parseVault = (folder: Folder): Parsed<Vault> => {
   if (!result.success) return { ok: false, reason: "invalid" };
   const { name, color = null, description = null } = result.data;
   const { id, permission, owner, invitation, rotation } = folder;
-  return { ok: true, value: { id, name, color, description, permission, owner, invitation, rotation } };
+  return {
+    ok: true,
+    value: { id, name, color, description, permission, owner, default: folder.default, invitation, rotation },
+  };
 };
 
 const parseItem = (entry: Item): Parsed<StoredItem> => {
@@ -120,11 +124,17 @@ export function createCredentialStore({
   return {
     vaultList,
     vaultCreate,
+    // The account's one default vault: another tab or device making it at the same moment is refused with
+    // `default-exists`, and the list then has the one there is.
     vaultEnsure: async ({ name }) => {
-      const owned = (await vaultList()).vaults.find((vault) => vault.owner && !vault.invitation);
-      if (owned) return owned;
-      const id = await vaultCreate({ name });
-      return (await vaultList()).vaults.find((vault) => vault.id === id)!;
+      const kept = (await vaultList()).vaults.find((vault) => vault.default);
+      if (kept) return kept;
+      try {
+        await client.folderCreate({ metadata: metadataOf({ name }), default: true });
+      } catch (error) {
+        if (!(error instanceof FolderApiError) || error.reason !== "default-exists") throw error;
+      }
+      return (await vaultList()).vaults.find((vault) => vault.default)!;
     },
     vaultRename: ({ vaultId, ...metadata }) =>
       client.folderRename({ folderId: vaultId, metadata: metadataOf(metadata) }),

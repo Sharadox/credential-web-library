@@ -11,13 +11,14 @@ export const vaultOf = (vault: Partial<Vault> & { id: string; name: string }): V
   description: null,
   permission: ALL,
   owner: true,
+  default: false,
   invitation: false,
   rotation: false,
   ...vault,
 });
 
 export const VAULTS: Vault[] = [
-  vaultOf({ id: "personal", name: "Personal" }),
+  vaultOf({ id: "personal", name: "Personal", default: true }),
   vaultOf({ id: "work", name: "Work" }),
   vaultOf({ id: "family", name: "Family", owner: false, permission: { write: false, delete: false, share: false } }),
   vaultOf({ id: "team", name: "Team", owner: false, invitation: true }),

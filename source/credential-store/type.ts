@@ -17,6 +17,8 @@ export type Vault = {
   description: string | null;
   permission: FolderPermission;
   owner: boolean;
+  /** The account's default vault (its Personal vault), at most one per account: made by `vaultEnsure`. */
+  default: boolean;
   /** Shared with this account, not accepted yet: its items can't be read until `client.memberAccept`. */
   invitation: boolean;
   /** A member was removed and the key rotation hasn't finished: writes are refused meanwhile. */
@@ -45,6 +47,10 @@ export type CredentialStoreOptions = {
 export type CredentialStore = {
   vaultList: () => Promise<{ vaults: Vault[]; refused: StoreRefusal[] }>;
   vaultCreate: (input: { name: string; color?: string; description?: string }) => Promise<string>;
+  /**
+   * The account's default vault (its Personal vault), made with `name` when it has none; never a second one, even
+   * when several tabs or devices ensure it at once.
+   */
   vaultEnsure: (input: { name: string }) => Promise<Vault>;
   vaultRename: (input: { vaultId: string; name: string; color?: string; description?: string }) => Promise<void>;
   vaultDelete: (input: { vaultId: string }) => Promise<void>;
