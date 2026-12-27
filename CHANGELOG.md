@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/credential-web-library`, newest first.
 
+## 0.4.0
+
+Check for Leaks: checkPasswordBreach (password-breach-check) asks Have I Been Pwned's Pwned Passwords range API by k-anonymity, sending only the first 5 characters of the password's SHA-1 (padded, no cookies, cache or referrer) and comparing the rest on the device; a failure reads as Couldn't check, never safe. PasswordBreachButton (password-breach-button) runs it only when pressed, under a login's password in ItemPanel and under the password field in ItemForm, with its words in en and pt. Browser tests capture the one request and check it carries only the prefix.
+
 ## 0.3.1
 
 Item fields fit phones: each value takes its row, with its Show and Copy buttons beside it while both fit, else under it and icon-only when their words don't fit; the one-time code's groups and countdown never split, and its copy button fits like the others. Playwright browser and visual tests of the item panel (desktop, phone, 320 px, sideways).

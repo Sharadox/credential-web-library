@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { decodeBase64Url } from "@sharadox/end-to-end-encryption-web-library/base-64-url";
 import { Button } from "@sharadox/interface-web-library/button";
 import { ButtonGroup } from "@sharadox/interface-web-library/button-group";
@@ -22,6 +22,7 @@ import {
 } from "@sharadox/credential-web-library/credential-words";
 import { downloadFile } from "@sharadox/credential-web-library/file-download";
 import { ItemField } from "@sharadox/credential-web-library/item-field";
+import { PasswordBreachButton } from "@sharadox/credential-web-library/password-breach-button";
 import { OneTimePasswordCode } from "@sharadox/credential-web-library/one-time-password-code";
 import styles from "./index.module.scss";
 import type { CredentialItem } from "@sharadox/credential-web-library/credential-item/type";
@@ -119,6 +120,7 @@ export function ItemPanel({
   onChange,
   clipboardClearAfter,
   clipboard,
+  breachCheck,
   download = downloadFile,
 }: ItemPanelProperties) {
   const { notify } = useToast();
@@ -209,7 +211,12 @@ export function ItemPanel({
         <Section title={text(words.details)} description={text(words.detailsDescription)} level={3} hideTitle>
           <div className={styles.fields}>
             {values.slice(0, content.kind === "login" ? 3 : 0).map((entry, index) => (
-              <ItemField key={`own-${index}`} {...copy} {...entry} />
+              <Fragment key={`own-${index}`}>
+                <ItemField {...copy} {...entry} />
+                {content.kind === "login" && entry.hidden && entry.value === content.password && (
+                  <PasswordBreachButton locale={locale} password={content.password} check={breachCheck} />
+                )}
+              </Fragment>
             ))}
             {content.kind === "login" && content.oneTimePassword && (
               <OneTimePasswordCode {...copy} uri={content.oneTimePassword} />

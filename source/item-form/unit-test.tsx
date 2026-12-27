@@ -308,3 +308,13 @@ test("editing a login without addresses shows one empty web address field, left 
   await save();
   expect(store.itemWrite.mock.calls[0]![0].item.urls).toEqual([]);
 });
+
+test("the password has Check for Leaks beside the generator once typed, checking what is typed", async () => {
+  const breachCheck = vi.fn(async () => ({ breached: false, count: 0 }));
+  await draw({ breachCheck });
+  expect(screen.queryByRole("button", { name: "Check for Leaks" })).toBeNull();
+  await act(async () => fireEvent.change(screen.getByLabelText("Password"), { target: { value: "typed-secret" } }));
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Check for Leaks" })));
+  expect(breachCheck).toHaveBeenCalledWith("typed-secret");
+  expect(screen.getAllByRole("status").some((status) => status.textContent === "Not found in known leaks.")).toBe(true);
+});

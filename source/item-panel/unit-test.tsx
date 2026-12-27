@@ -300,3 +300,17 @@ test("each web address of a login: a link opening in a new tab, with its own cop
       .getAttribute("href"),
   ).toBe("https://bank.example");
 });
+
+test("a login's password has Check for Leaks under it, asked only when pressed; other kinds have none", async () => {
+  const breachCheck = vi.fn(async () => ({ breached: true, count: 3 }));
+  await draw(LOGIN, { breachCheck });
+  expect(breachCheck).not.toHaveBeenCalled();
+  await press("Check for Leaks");
+  expect(breachCheck).toHaveBeenCalledWith("hunter2");
+  expect(screen.getAllByRole("status").some((status) => status.textContent === "Found in 3 leaks: change it.")).toBe(
+    true,
+  );
+  cleanup();
+  await draw(CARD, { breachCheck });
+  expect(screen.queryByRole("button", { name: "Check for Leaks" })).toBeNull();
+});

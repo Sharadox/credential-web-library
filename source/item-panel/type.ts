@@ -1,5 +1,6 @@
 import type { ClipboardTarget } from "@sharadox/credential-web-library/clipboard-clear/type";
 import type { CredentialStore, StoredItem, Vault } from "@sharadox/credential-web-library/credential-store/type";
+import type { PasswordBreachResult } from "@sharadox/credential-web-library/password-breach-check/type";
 import type { CredentialLocale } from "@sharadox/credential-web-library/credential-words/type";
 
 /** What `ItemPanel` takes. */
@@ -20,6 +21,8 @@ export type ItemPanelProperties = {
   /** Milliseconds before a copied value is cleared (30 seconds unless told: the Locking setting's choice). */
   clipboardClearAfter?: number;
   clipboard?: ClipboardTarget;
+  /** Check for Leaks on a login's password (`checkPasswordBreach` unless told: tests pass their own). */
+  breachCheck?: (password: string) => Promise<PasswordBreachResult>;
   /** Saves an attachment (`downloadFile` unless told). */
   download?: (file: { name: string; mediaType: string; content: Uint8Array<ArrayBuffer> }) => void;
 };
