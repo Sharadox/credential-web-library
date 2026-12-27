@@ -1,0 +1,9 @@
+name,url,username,password,note
+accounts.google.com,https://accounts.google.com/signin/v2/challenge/pwd,ana@gmail.com,"p@ss,word",
+example.com,https://example.com/login,ana,hunter2,"Shared with
+family"
+,https://shop.example/account,ana.shop,"say ""hi""",
+,android://Zm9v@com.example.app/,ana,app-secret,
+,,,,
+broken.example,not a url,,,
+,not a url either,ana,pw,

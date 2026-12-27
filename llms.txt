@@ -1,6 +1,6 @@
 # credential-web-library
 
-> Password manager core for web, extension and mobile clients: end-to-end encrypted credential items (logins with one-time passwords, notes, cards, identities, passkeys), importers and exporters, a password generator, and its interface pieces.
+> The platform-neutral core of Sharadox Credentials, an end-to-end encrypted password manager: credential items (logins with one-time passwords and passkeys, notes, cards, identities), one-time password codes, password and passphrase generation, importers (Google Passwords/Chrome CSV, Proton Pass zip/JSON/CSV, Bitwarden JSON), exporters (Bitwarden JSON, Google CSV) and a store of vaults and items over @sharadox/end-to-end-encryption-web-library's folder client.
 
 This file describes the repository itself, for language models and agents.
 
@@ -8,3 +8,7 @@ This file describes the repository itself, for language models and agents.
 - Agents: AGENTS.md (purpose, layout, commands, rules, how its specialist agent works); the workspace guide is https://github.com/Sharadox/sharadox-tool/blob/index/AGENTS.md
 - Commands: pnpm install, pnpm test:unit, pnpm build, pnpm lint, pnpm type-check, pnpm verify
 - License: Sharadox Open Source License (Licença de Código Aberto Sharadox) 0.3.0; LICENSE.md links the binding Portuguese text (source/license/portuguese.md) and the English translation (source/license/english.md)
+- Modules (import `@sharadox/credential-web-library/<module>`): credential-item (createCredentialItem, parseCredentialItem, size limits), credential-item-error, one-time-password (parseOneTimePassword, buildOneTimePasswordUri, generateOneTimePassword, generateCounterOneTimePassword, oneTimePasswordSecondsRemaining), one-time-password-error, base-32, random-index, password-generate, passphrase-generate, password-strength, csv-parse, csv-write, credential-import (ImportResult and importer helpers), import-error, google-password-import, proton-pass-import, bitwarden-import, bitwarden-card-brand, bitwarden-export, google-password-export, credential-store (createCredentialStore), item-search, url-match, clipboard-clear, inactivity-lock
+- Platform-neutral: no window, document, navigator, IndexedDB or localStorage; clipboard, timers and WebCrypto are passed in; nothing logs plaintext
+- Refusal reasons and skip reasons are kebab-case keys for the interface to translate; vault names passed in by the caller are display texts
+- Full API and the import formats' mappings: README.md
