@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@sharadox/interface-web-library/button";
 import { ButtonGroup } from "@sharadox/interface-web-library/button-group";
 import { Checkbox } from "@sharadox/interface-web-library/checkbox";
@@ -27,7 +27,8 @@ const NONE: FolderPermission = { write: false, delete: false, share: false };
  * End-to-End Encrypted badge that they'll read everything in it. An account's Identifier is found with
  * `resolveAccount` ("No account with that Identifier" when none), its fingerprint shown, in the encryption library's
  * groups, to compare with them, and only then added by its account id; an agent's Access is added by its id at once,
- * its fingerprint shown after; the members, each with their fingerprint,
+ * its fingerprint shown after; the members, each account by its handle (`resolveHandle`, by account id; its id
+ * until found), each with their fingerprint,
  * kind, Owner or Invited, permissions that change at once (and go back when refused) and Remove, which warns that the
  * vault's key changes. For an invitation (`vault.invitation`), its members to compare and Accept. Without the share
  * permission, the list is read-only.
@@ -40,6 +41,7 @@ export function VaultShareDialog({
   locale,
   client,
   resolveAccount,
+  resolveHandle,
   vault,
   open,
   onClose,
@@ -57,6 +59,8 @@ export function VaultShareDialog({
   const [added, setAdded] = useState<{ identifier: string; fingerprint: string } | null>(null);
   const [found, setFound] = useState<{ identifier: string; accountId: string; fingerprint: string } | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
+  // Account members' handles by account id, each looked up once (none found: shown by id).
+  const [handles, setHandles] = useState<Record<string, string>>({});
   const canShare = vault.permission.share && !vault.rotation && !vault.invitation;
 
   /** The members, the former ones left out. */
@@ -90,6 +94,22 @@ export function VaultShareDialog({
       current = false;
     };
   }, [open, read, refused]);
+
+  const asked = useRef(new Set<string>());
+  useEffect(() => {
+    if (!resolveHandle || !members) return;
+    for (const { kind, identifier: accountId } of members) {
+      if (kind !== "account" || asked.current.has(accountId)) continue;
+      asked.current.add(accountId);
+      resolveHandle(accountId).then(
+        (handle) => handle && setHandles((known) => ({ ...known, [accountId]: handle })),
+        () => {},
+      );
+    }
+  }, [members, resolveHandle]);
+  /** What a member is shown as: an account's handle once known, else its id. */
+  const nameOf = (member: Member) =>
+    (member.kind === "account" ? handles[member.identifier] : undefined) ?? member.identifier;
 
   /** Adds the member: an agent by its Access id at once, an account only once its fingerprint was shown. */
   const add = async () => {
@@ -156,7 +176,7 @@ export function VaultShareDialog({
     setMembers((current) => current?.filter((entry) => entry.id !== member.id));
     try {
       await client.memberRemove({ folderId: vault.id, memberId: member.id });
-      notify(text(words.removed, { name: member.identifier }), "success");
+      notify(text(words.removed, { name: nameOf(member) }), "success");
       onChanged?.();
     } catch (refused) {
       await load();
@@ -190,19 +210,19 @@ export function VaultShareDialog({
         <Skeleton label={text(words.membersLoading)} shape="list" rows={2} />
       ) : (
         members.map((member) => (
-          <div key={member.id} className={styles.member} role="group" aria-label={member.identifier}>
+          <div key={member.id} className={styles.member} role="group" aria-label={nameOf(member)}>
             <div className={styles.who}>
-              <strong>{member.identifier}</strong>
+              <strong>{nameOf(member)}</strong>
               <StatusBadge>{text(member.kind === "access" ? words.access : words.account)}</StatusBadge>
               {member.owner && <StatusBadge tone="accent">{text(words.owner)}</StatusBadge>}
               {member.invitation && <StatusBadge tone="warning">{text(words.invited)}</StatusBadge>}
             </div>
-            {fingerprintOf(member.identifier, member.fingerprint)}
+            {fingerprintOf(nameOf(member), member.fingerprint)}
             <div className={styles.permissions}>
               {PERMISSIONS.map((key) => (
                 <Checkbox
                   key={key}
-                  label={text(words.permission, { permission: text(words[key]), name: member.identifier })}
+                  label={text(words.permission, { permission: text(words[key]), name: nameOf(member) })}
                   checked={member.permission[key]}
                   disabled={!canShare || member.owner}
                   onChange={(event) => void change(member, { ...member.permission, [key]: event.target.checked })}
@@ -226,7 +246,7 @@ export function VaultShareDialog({
               ) : (
                 <ButtonGroup className={styles.actions}>
                   <Button type="button" look="secondary" icon="trash" onClick={() => setRemoving(member.id)}>
-                    {text(words.remove, { name: member.identifier })}
+                    {text(words.remove, { name: nameOf(member) })}
                   </Button>
                 </ButtonGroup>
               ))}

@@ -74,7 +74,7 @@ test("a login: heading, kind, vault, dates and the full badge; its fields, secre
   expect(container.textContent).toContain("lighthouse");
   const link = screen.getByRole("link", { name: "https://bank.example" });
   expect(link.getAttribute("target")).toBe("_blank");
-  expect(screen.getAllByRole("group", { name: "Address" })[1]!.textContent).toContain("android://bank.app");
+  expect(screen.getByRole("group", { name: "Web Address 2" }).textContent).toContain("android://bank.app");
   expect(screen.getByRole("group", { name: "One-Time Password" })).toBeTruthy();
   expect(screen.getByRole("group", { name: "Note" }).textContent).toContain("Branch in Faro");
   await press("Edit");
@@ -279,4 +279,24 @@ test("passkeys in their own tab, never their keys; the dialogs close without cha
   await press("Restore");
   await close("Restore This Item?");
   expect(store.itemDelete).not.toHaveBeenCalled();
+});
+
+test("each web address of a login: a link opening in a new tab, with its own copy button", async () => {
+  const { clipboard } = await draw(LOGIN);
+  const first = screen.getByRole("group", { name: "Web Address 1" });
+  const link = within(first).getByRole("link", { name: "https://bank.example" });
+  expect(link.getAttribute("target")).toBe("_blank");
+  expect(link.getAttribute("rel")).toContain("noopener");
+  await act(async () => fireEvent.click(within(first).getByRole("button", { name: "Copy Web Address 1" })));
+  expect(clipboard.held()).toBe("https://bank.example");
+  const second = screen.getByRole("group", { name: "Web Address 2" });
+  expect(within(second).queryByRole("link")).toBeNull();
+  expect(second.textContent).toContain("android://bank.app");
+  cleanup();
+  await draw({ ...LOGIN, item: { ...LOGIN.item, urls: ["bank.example"] } as typeof LOGIN.item });
+  expect(
+    within(screen.getByRole("group", { name: "Web Address" }))
+      .getByRole("link", { name: "bank.example" })
+      .getAttribute("href"),
+  ).toBe("https://bank.example");
 });

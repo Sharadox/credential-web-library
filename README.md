@@ -286,7 +286,8 @@ is something in them.
 One read-only value, with the compact badge beside its label, a copy button that clears the clipboard after
 (`CopyClearButton`), and, for a hidden value, Show / Hide (`aria-pressed`): until shown, the page holds a fixed mask,
 never the value. A web address is a `next/link` opening in a new tab through web-library's `newTab()`; an app's
-address (`android://…`) stays text.
+address (`android://…`) stays text. `ItemPanel` shows each of a login's web addresses this way, each with its own copy
+button (labelled Web Address, numbered when there are several).
 
 ### `item-form`: `ItemForm`
 
@@ -297,7 +298,9 @@ address (`android://…`) stays text.
 ```
 
 Create (`kind`, login unless told) or edit (`item`): the kind's fields (a login's password with Show and Generate,
-which opens the `PasswordGenerator` in a dialog; its addresses added and removed; its one-time password checked;
+which opens the `PasswordGenerator` in a dialog; its web addresses, one field shown from the start and more added
+and removed, each `http://`, `https://` or a bare host such as `example.com` (taken as https; any other scheme is
+refused, though an address the item already had, like an imported `android://…`, stays); its one-time password checked;
 a card's month from a list and year checked; every identity field), the note, Favorite, custom fields (added,
 removed, hidden or not) and attachments (added from files, removed; over `ATTACHMENT_MAXIMUM_SIZE` in all, a clear
 error and nothing added). Errors show as they are typed (the name's once Save was pressed). Save calls `onChange`
@@ -351,6 +354,7 @@ Encrypted badge, that the file is NOT encrypted. Files are named `credentials-<y
 ```ts
 { locale, client: Pick<FolderClient, "memberList" | "memberAdd" | "memberSet" | "memberRemove" | "memberAccept">,
   resolveAccount: (identifier: string) => Promise<{ accountId: string; fingerprint: string } | null>,
+  resolveHandle?: (accountId: string) => Promise<string | null>,
   vault: Vault, open: boolean, onClose: () => void, onChanged?: () => void }
 ```
 
@@ -359,8 +363,11 @@ knows an account by its account id, never its Identifier (so a rename never brea
 Identifier, `resolveAccount` finds it (wire it to the account library's public key read), the dialog shows its
 fingerprint (as the encryption library groups it, with a copy button) to compare, and Add {name} sends `memberAdd` with
 the account id; `null` says "No account with that Identifier." An Agent's Access is added by its Access id at once,
-its fingerprint shown after.
-The members (former ones left out): fingerprint, Account or Agent, Owner, Invited, permissions that change at once and
+its fingerprint shown after. A refusal with the reason `rate-limited` (too many lookups) tells the person to wait a
+minute.
+The members (former ones left out), each account shown by its handle (Identifier), never its name: `resolveHandle`
+looks each account id up once (the account library's public key read with `?account=`); without it, or when it finds
+none, the account id shows. For each: fingerprint, Account or Agent, Owner, Invited, permissions that change at once and
 go back when refused, Remove with its warning that the vault's key changes. Without the share permission it is
 read-only. For an invitation: its members to compare, and Accept (`memberAccept`, then `onChanged` and `onClose`).
 

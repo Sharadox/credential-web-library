@@ -159,7 +159,8 @@ export const CREDENTIAL_WORDS = {
     username: { en: "Username", pt: "Nome de Utilizador" },
     email: { en: "Email", pt: "Email" },
     password: { en: "Password", pt: "Palavra-passe" },
-    url: { en: "Address", pt: "Endereço" },
+    url: { en: "Web Address", pt: "Endereço Web" },
+    urlNumbered: { en: "Web Address {number}", pt: "Endereço Web {number}" },
     oneTimePassword: { en: "One-Time Password", pt: "Palavra-passe Única" },
     note: { en: "Note", pt: "Nota" },
     favorite: { en: "Favorite", pt: "Favorito" },
@@ -208,9 +209,9 @@ export const CREDENTIAL_WORDS = {
       pt: "Tudo o que escrever aqui é encriptado neste dispositivo antes de ser guardado.",
     },
     generate: { en: "Generate", pt: "Gerar" },
-    addUrl: { en: "Add Address", pt: "Adicionar Endereço" },
-    urlLabel: { en: "Address {number}", pt: "Endereço {number}" },
-    removeUrl: { en: "Remove Address {number}", pt: "Remover Endereço {number}" },
+    addUrl: { en: "Add Web Address", pt: "Adicionar Endereço Web" },
+    urlLabel: { en: "Web Address {number}", pt: "Endereço Web {number}" },
+    removeUrl: { en: "Remove Web Address {number}", pt: "Remover Endereço Web {number}" },
     oneTimePasswordHint: {
       en: "The otpauth:// address or the secret your authenticator setup shows.",
       pt: "O endereço otpauth:// ou o segredo que a configuração do autenticador mostra.",
@@ -474,6 +475,10 @@ export const CREDENTIAL_WORDS = {
       pt: "Alguém alterou isto ao mesmo tempo. Recarregue e tente novamente.",
     },
     unauthorized: { en: "Sign in again to go on.", pt: "Inicie sessão de novo para continuar." },
+    "rate-limited": {
+      en: "Too many lookups. Wait a minute, then try again.",
+      pt: "Demasiadas pesquisas. Espere um minuto e tente de novo.",
+    },
     "attachment-too-large": {
       en: "The attachments are too large to save.",
       pt: "Os anexos são demasiado grandes para guardar.",

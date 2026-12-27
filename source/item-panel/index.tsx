@@ -45,7 +45,11 @@ const valuesOf = (item: CredentialItem, locale: CredentialLocale): Shown[] => {
         { label: label(field.username), value: item.username },
         { label: label(field.email), value: item.email },
         { label: label(field.password), value: item.password, hidden: true },
-        ...item.urls.map((url) => ({ label: label(field.url), value: url, address: true })),
+        ...item.urls.map((url, index) => ({
+          label: item.urls.length > 1 ? say(field.urlNumbered, locale, { number: index + 1 }) : label(field.url),
+          value: url,
+          address: true,
+        })),
       );
       break;
     case "card": {

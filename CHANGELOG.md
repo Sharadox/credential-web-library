@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/credential-web-library`, newest first.
 
+## 0.2.1
+
+Logins show a web address field from the start (more added and removed), each checked as an http or https address or a bare host; the item panel shows every web address as a link opening in a new tab with its own copy button. VaultShareDialog shows account members by their handle through the new `resolveHandle`, and a `rate-limited` refusal (too many lookups) asks the person to wait a minute.
+
 ## 0.2.0
 
 Interface pieces for web and extension clients: VaultMenu, ItemTable, ItemPanel, ItemField, ItemForm, OneTimePasswordCode, PasswordGenerator, ImportPanel, ExportPanel, VaultShareDialog and LockSetting, with English and Portuguese words (credential-words), the useInactivityLock and useClipboardCopy hooks, CopyClearButton, and rateEntropy for a generated password's strength. Moves to end-to-end-encryption-web-library 0.1.2-development.11.
