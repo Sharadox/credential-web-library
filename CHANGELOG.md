@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/credential-web-library`, newest first.
 
+## 0.4.1
+
+The Vaults description says vaults (cofres), never folders (pastas): "Safe places for your items…"; a test keeps every phrase that way.
+
 ## 0.4.0
 
 Check for Leaks: checkPasswordBreach (password-breach-check) asks Have I Been Pwned's Pwned Passwords range API by k-anonymity, sending only the first 5 characters of the password's SHA-1 (padded, no cookies, cache or referrer) and comparing the rest on the device; a failure reads as Couldn't check, never safe. PasswordBreachButton (password-breach-button) runs it only when pressed, under a login's password in ItemPanel and under the password field in ItemForm, with its words in en and pt. Browser tests capture the one request and check it carries only the prefix.
