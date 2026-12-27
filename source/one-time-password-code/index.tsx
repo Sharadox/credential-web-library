@@ -7,6 +7,7 @@ import {
 } from "@sharadox/credential-web-library/one-time-password";
 import { CopyClearButton } from "@sharadox/credential-web-library/copy-clear-button";
 import { CREDENTIAL_WORDS, say } from "@sharadox/credential-web-library/credential-words";
+import { ButtonGroup } from "@sharadox/interface-web-library/button-group";
 import styles from "./index.module.scss";
 import type { OneTimePasswordConfiguration } from "@sharadox/credential-web-library/one-time-password/type";
 import type { OneTimePasswordCodeProperties } from "@sharadox/credential-web-library/one-time-password-code/type";
@@ -80,7 +81,7 @@ export function OneTimePasswordCode({
       <div className={styles.text}>
         <span className={styles.label}>{label}</span>
         <span className={styles.digits}>
-          <span>{code === null ? "" : groupsOf(code)}</span>
+          <span className={styles.group}>{code === null ? "" : groupsOf(code)}</span>
           <span className={styles.countdown}>
             <svg className={styles.ring} viewBox="0 0 20 20" aria-hidden="true">
               <circle className={styles.track} cx="10" cy="10" r={RADIUS} />
@@ -100,7 +101,15 @@ export function OneTimePasswordCode({
         </span>
       </div>
       {code !== null && (
-        <CopyClearButton locale={locale} value={code} name={label} after={clipboardClearAfter} clipboard={clipboard} />
+        <ButtonGroup className={styles.actions}>
+          <CopyClearButton
+            locale={locale}
+            value={code}
+            name={label}
+            after={clipboardClearAfter}
+            clipboard={clipboard}
+          />
+        </ButtonGroup>
       )}
     </div>
   );
