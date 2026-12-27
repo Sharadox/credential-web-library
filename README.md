@@ -105,7 +105,7 @@ const code = await generateOneTimePassword({ configuration });
   are sent (`GET https://api.pwnedpasswords.com/range/<PREFIX>`, header `Add-Padding: true`, `credentials: "omit"`,
   `cache: "no-store"`, `referrerPolicy: "no-referrer"`, no key), and the other 35 are compared on the device with the
   suffixes that come back; padding lines (count 0) never match. The password and the full hash never leave the device
-  and are never logged. A network failure or any answer but 200 is `{ failed: true }`, never "safe". Run it only when
+  and are never logged. A network failure (a Content Security Policy block included), any answer but 200, or anything that throws, hashing included, is `{ failed: true }`, never "safe"; the promise never rejects. Run it only when
   the person asks.
 - `PWNED_PASSWORDS_ORIGIN`: `https://api.pwnedpasswords.com`, the origin a site adds to its `connect-src`.
 
@@ -331,7 +331,7 @@ as it was, null for a new one; a notification says why, and the form keeps what 
 Check for Leaks: asks only when pressed (a spinner while it runs), then says "Found in N leaks: change it." (danger),
 "Not found in known leaks." (success) or "Couldn't check. Try again in a moment." (never shown as safe), with a line
 saying that only the first 5 characters of the password's SHA-1 hash go to Have I Been Pwned. A result belongs to its
-password: it goes when the password changes, and an answer for an older one is dropped. Nothing shows without a
+password: it goes when the password changes, and an answer for an older one is dropped. A `check` that throws or rejects reads as "couldn't check" and the button can be pressed again. Nothing shows without a
 password. `ItemPanel` shows it under a login's password and `ItemForm` under the password field, beside Generate.
 
 ### `one-time-password-code`: `OneTimePasswordCode`

@@ -68,3 +68,27 @@ test("large counts read in Portuguese numbers", async () => {
   await press("Procurar em Fugas");
   expect(screen.getByRole("status").textContent?.replace(/\s/g, " ")).toBe("Encontrada em 52 373 976 fugas: altere-a.");
 });
+
+test("a check that rejects says it couldn't check, never Not found, and the button works again", async () => {
+  const check = vi.fn(async (): Promise<PasswordBreachResult> => {
+    throw new TypeError("Failed to fetch");
+  });
+  render(<PasswordBreachButton locale="en" password="password" check={check} />);
+  await press("Check for Leaks");
+  expect(screen.getByRole("status").textContent).toBe("Couldn't check. Try again in a moment.");
+  expect(screen.queryByText("Not found in known leaks.")).toBeNull();
+  const button = screen.getByRole("button", { name: /Check/ });
+  expect(button.getAttribute("aria-busy")).toBeNull();
+  await press("Check for Leaks");
+  expect(check).toHaveBeenCalledTimes(2);
+});
+
+test("a check that throws at once is handled the same way", async () => {
+  const check = vi.fn((): Promise<PasswordBreachResult> => {
+    throw new Error("crypto.subtle is undefined");
+  });
+  render(<PasswordBreachButton locale="pt" password="password" check={check} />);
+  await press("Procurar em Fugas");
+  expect(screen.getByRole("status").textContent).toBe("Não foi possível procurar. Tente de novo daqui a pouco.");
+  expect(screen.getByRole("button", { name: /Procurar/ }).getAttribute("aria-busy")).toBeNull();
+});

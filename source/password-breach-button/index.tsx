@@ -24,7 +24,8 @@ const shown = (result: PasswordBreachResult, locale: PasswordBreachButtonPropert
  * SHA-1's first 5 characters leave the device), only when the person presses it, and says what came back: found in
  * how many leaks (change it), not found, or that it couldn't check. A result belongs to the password it was for: it
  * goes as soon as the password changes, and an answer for an older password is dropped. A line under it says what is
- * sent. Nothing shows without a password.
+ * sent. Nothing shows without a password. A check that throws or rejects reads as "couldn't check", and the button
+ * is pressable again.
  *
  * @example
  * <PasswordBreachButton locale="en" password={login.password} />
@@ -40,8 +41,15 @@ export function PasswordBreachButton({
   const current = result?.password === password ? shown(result.result, locale) : null;
   const run = async () => {
     setPending(password);
-    const answer = await check(password);
-    setPending(null);
+    let answer: PasswordBreachResult;
+    try {
+      answer = await check(password);
+    } catch {
+      // A check passed in that throws or rejects still says it couldn't check, never "not found".
+      answer = { failed: true };
+    } finally {
+      setPending(null);
+    }
     setResult({ password, result: answer });
   };
   return (
