@@ -37,6 +37,16 @@ export function estimatePasswordStrength(password: string): PasswordStrengthEsti
     const current = character.codePointAt(0)!;
     entropy += previous !== undefined && Math.abs(current - previous) <= 1 ? 1 : Math.log2(pool);
   });
-  const strength = RATINGS.find(([limit]) => entropy < limit)?.[1] ?? "very-strong";
-  return { entropy, strength };
+  return { entropy, strength: rateEntropy(entropy) };
+}
+
+/**
+ * The rating of an entropy in bits, with `estimatePasswordStrength`'s limits: for a generated password, whose exact
+ * entropy `passwordEntropy` or `passphraseEntropy` gives.
+ *
+ * @example
+ * rateEntropy(passwordEntropy({ length: 20 })); // "very-strong"
+ */
+export function rateEntropy(entropy: number): PasswordStrength {
+  return RATINGS.find(([limit]) => entropy < limit)?.[1] ?? "very-strong";
 }

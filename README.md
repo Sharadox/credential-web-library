@@ -6,7 +6,7 @@ one-time password codes, a password and passphrase generator, importers (Google 
 Bitwarden) and exporters (Bitwarden, Google Passwords), and a store of vaults and items over the end-to-end encrypted
 folder client of [`@sharadox/end-to-end-encryption-web-library`](https://github.com/Sharadox/end-to-end-encryption-web-library).
 
-Every module is platform-neutral: none touches `window`, `document`, `navigator`, IndexedDB or `localStorage`, so the
+Every core module is platform-neutral (the interface pieces below are React, for browsers): none touches `window`, `document`, `navigator`, IndexedDB or `localStorage`, so the
 same code runs in a browser, a Chromium extension, a phone app, a server or an AI agent. Platform things (the
 clipboard, timers, WebCrypto) are passed in. Nothing logs or sends plaintext. The only cryptography is WebCrypto (HMAC
 for one-time passwords, `getRandomValues` for generation) and the encryption library; nothing home-made.
@@ -91,6 +91,7 @@ const code = await generateOneTimePassword({ configuration });
 - `passwordEntropy(options): number`: the exact entropy in bits of those settings (inclusion and exclusion).
 - `generatePassphrase({ words = 5, separator = "-", capitalize = false, digit = false }, { crypto? })`: words from
   BIP-39's English list (2048 words, 11 bits each); `digit` adds one digit to one word. `passphraseEntropy(options)`.
+- `rateEntropy(entropy)`: the same rating for an exact entropy (a generated password's).
 - `estimatePasswordStrength(password): { entropy, strength }`: **an estimate only**: log2 of the sets in use per
   character, 1 bit for a repeat or a step (`aa`, `ab`); dictionary words aren't recognized. `strength` is
   `very-weak` (< 28 bits), `weak` (< 40), `fair` (< 60), `strong` (< 90) or `very-strong`.
@@ -208,6 +209,184 @@ const json = exportBitwarden((await store.exportAll()).vaults);
   function. `CLIPBOARD_CLEAR_DELAY`.
 - `createInactivityLock({ after, onLock, timers? }): { touch, stop, lockNow, locked }`: `onLock` runs once after
   `after` milliseconds without a `touch()`.
+
+## Interface pieces
+
+React client components for the web application and, later, an extension popup, built only from
+[`@sharadox/interface-web-library`](https://github.com/Sharadox/interface-web-library) pieces (cards, sections,
+buttons, button groups, dialogs, text fields, selects, checkboxes, tabs, tables, skeletons, notifications, the
+`EncryptionBadge`) and [`@sharadox/icon-web-library`](https://github.com/Sharadox/icon-web-library)'s icons. Every
+piece takes `locale` (`"en"` or `"pt"`), reads its data from props, writes through the `CredentialStore` (or, for
+sharing, the `FolderClient`) passed in, and reports what changed through callbacks. Put an interface `ToastProvider`
+above them: every result is a notification (without one they still work, silently). Every change shows at once and
+goes back, with an error notification, when the store refuses it. `next`, `react` and `react-dom` are optional peers.
+
+The `prefers-reduced-motion` setting stops the one-time password ring's glide; everything else moves through the
+interface pieces' own transitions.
+
+### `credential-words`
+
+- `CREDENTIAL_WORDS`: every text of every piece, `{ en, pt }`, Title Case for titles, labels and buttons.
+- `say(words, locale, values?)`: a phrase with its `{name}` values put in.
+- `explainCredentialError(error, locale)`: a known `reason` (the folder API's `forbidden`, `not-found`, `conflict`,
+  `unauthorized`; an item's `attachment-too-large`, `item-too-large`, `invalid`, `unsupported-version`; an importer's
+  `encrypted-export`, `malformed`, `unsupported-format`) in words, anything else as "Something went wrong"; never the
+  error's own message.
+- `explainImportSkip(reason, locale)`, `itemCountText(count, locale)`, `sizeText(bytes, locale)`,
+  `dateText(iso, locale)`.
+
+### `vault-menu`: `VaultMenu`
+
+```ts
+{ locale, store: CredentialStore, vaults: readonly Vault[] | undefined, counts?: Record<vaultId, number>,
+  selectedVaultId: string | null, vaultHref: (vaultId: string | null) => string,
+  onVaultCreated?: (vaultId) => void, onInvitationOpen?: (vault: Vault) => void,
+  look?: "side" | "full", memory?: string, onNavigate?: () => void }
+```
+
+The vaults as an interface `SideMenu` of links: All Items (the counts' sum), Your Vaults, Shared With You, each with its
+count, the open one marked; Add Vault above them (a dialog asking the name; the new vault shows at once, pending,
+until `vaults` holds it); invitations apart, each with Review (`onInvitationOpen`: open `VaultShareDialog`). A skeleton
+while `vaults` is undefined.
+
+### `item-table`: `ItemTable`
+
+```ts
+{ locale, items: readonly StoredItem[] | undefined, vaults?: readonly Vault[], onItemSelect?: (item) => void,
+  itemHref?: (item) => string, onItemAdd?: () => void, onImport?: () => void, trash?: boolean }
+```
+
+An interface `DataTable`: kind icon, name (sortable), a line about the item (`itemSummary`: never a secret),
+Favorite, and the vault when `vaults` is given. The search filters as it is typed (`searchItems`). Empty: Add Item and
+Import; no match: Nothing Found; skeleton rows while `items` is undefined. Items in the trash are left out, or alone
+with `trash`.
+
+### `item-panel`: `ItemPanel`
+
+```ts
+{ locale, store, item: StoredItem | undefined, vaults: readonly Vault[], back?: { href, label? },
+  onEdit?: () => void, onChange?: (item: StoredItem) => void, clipboardClearAfter?: number /* ms */,
+  clipboard?: ClipboardTarget, download?: (file: { name, mediaType, content: Uint8Array }) => void }
+```
+
+One item as an interface `DetailPanel`: the back link, its name, its kind (or In the Trash), its vault, dates and the
+End-to-End Encrypted badge; Edit (only in a vault it may write to; Restore for an item in the trash) and More Actions:
+Move (to another vault it may write to), Delete (to the trash), Restore, each in its own dialog, each shown at once and
+handed to `onChange` once the store took it. Tabs: Details (every value with `ItemField`, the one-time password with
+`OneTimePasswordCode`), Password History, Passkeys and Attachments (each downloadable), the last three only when there
+is something in them.
+
+### `item-field`: `ItemField`
+
+```ts
+{ locale, label, value, hidden?: boolean, address?: boolean, multiline?: boolean, copy?: boolean /* true */,
+  clipboardClearAfter?: number, clipboard?: ClipboardTarget }
+```
+
+One read-only value, with the compact badge beside its label, a copy button that clears the clipboard after
+(`CopyClearButton`), and, for a hidden value, Show / Hide (`aria-pressed`): until shown, the page holds a fixed mask,
+never the value. A web address is a `next/link` opening in a new tab through web-library's `newTab()`; an app's
+address (`android://…`) stays text.
+
+### `item-form`: `ItemForm`
+
+```ts
+{ locale, store, vaultId: string, item?: StoredItem, kind?: "login" | "note" | "card" | "identity",
+  onChange?: (item: StoredItem | null, state: "pending" | "saved" | "reverted") => void, onCancel: () => void,
+  now?: () => Date, crypto?: Crypto }
+```
+
+Create (`kind`, login unless told) or edit (`item`): the kind's fields (a login's password with Show and Generate,
+which opens the `PasswordGenerator` in a dialog; its addresses added and removed; its one-time password checked;
+a card's month from a list and year checked; every identity field), the note, Favorite, custom fields (added,
+removed, hidden or not) and attachments (added from files, removed; over `ATTACHMENT_MAXIMUM_SIZE` in all, a clear
+error and nothing added). Errors show as they are typed (the name's once Save was pressed). Save calls `onChange`
+with `pending` at once (a new item has the id `""` until saved), then `saved` (close the form) or `reverted` (the item
+as it was, null for a new one; a notification says why, and the form keeps what was typed).
+
+### `one-time-password-code`: `OneTimePasswordCode`
+
+```ts
+{ locale, uri: string, clipboardClearAfter?: number, clipboard?: ClipboardTarget, crypto?: Crypto }
+```
+
+The current code in two groups (`287 082`, `9428 7082`), a ring and the seconds left (`role="timer"`), a copy button;
+at each period's end the next code. Only this piece draws again each second. A setup it can't read says so.
+
+### `password-generator`: `PasswordGenerator`
+
+```ts
+{ locale, onUse?: (password: string) => void, defaultMode?: "password" | "passphrase",
+  clipboardClearAfter?: number, clipboard?: ClipboardTarget, crypto?: Crypto }
+```
+
+Password (length 8–128, the four sets, the last one kept, avoiding look-alikes) and Passphrase (3–20 words,
+separator, capitals, a digit) tabs; the exact entropy (`passwordEntropy`, `passphraseEntropy`) and its strength
+(`rateEntropy`); Regenerate, Copy (cleared after) and, with `onUse`, Use This Password. No store needed: it works
+alone on a public page. The first password is made on the device after it is drawn, never on a server.
+
+### `import-panel`: `ImportPanel`
+
+```ts
+{ locale, store, vaults: readonly Vault[] | undefined,
+  onImported?: (result: { created: number; vaults: { name: string; id: string }[] }) => void }
+```
+
+The source (Google Passwords CSV, Proton Pass zip/JSON/CSV, Bitwarden JSON), the file (read on the device), a
+preview (each imported vault, its count and its destination: the vault of the same name when there is one, else a new
+one, or any vault it may write to), what is left out and why, Import with its progress bar (`importInto`'s
+`onProgress`), a notification, and a card saying plainly to delete the export file after.
+
+### `export-panel`: `ExportPanel`
+
+```ts
+{ locale, store, now?: () => Date, download?: (file: { name, mediaType, content: string }) => void }
+```
+
+Download Bitwarden JSON (every vault and item) or Google CSV (logins), each after a dialog warning, with the Not
+Encrypted badge, that the file is NOT encrypted. Files are named `credentials-<yyyy-mm-dd>.json` / `.csv`.
+
+### `vault-share-dialog`: `VaultShareDialog`
+
+```ts
+{ locale, client: Pick<FolderClient, "memberList" | "memberAdd" | "memberSet" | "memberRemove" | "memberAccept">,
+  resolveAccount: (identifier: string) => Promise<{ accountId: string; fingerprint: string } | null>,
+  vault: Vault, open: boolean, onClose: () => void, onChanged?: () => void }
+```
+
+Add a Member by Identifier with write, delete and share, saying with the badge that they'll read everything. A folder
+knows an account by its account id, never its Identifier (so a rename never breaks a member): the person types the
+Identifier, `resolveAccount` finds it (wire it to the account library's public key read), the dialog shows its
+fingerprint (as the encryption library groups it, with a copy button) to compare, and Add {name} sends `memberAdd` with
+the account id; `null` says "No account with that Identifier." An Agent's Access is added by its Access id at once,
+its fingerprint shown after.
+The members (former ones left out): fingerprint, Account or Agent, Owner, Invited, permissions that change at once and
+go back when refused, Remove with its warning that the vault's key changes. Without the share permission it is
+read-only. For an invitation: its members to compare, and Accept (`memberAccept`, then `onChanged` and `onClose`).
+
+### `lock-setting`: `LockSetting`
+
+```ts
+{ locale, value: { lockAfter: number /* minutes */, clipboardClearAfter: number /* seconds */ },
+  onChange: (value) => Promise<unknown> | void }
+```
+
+The Locking card: Lock After (`LOCK_AFTER_MINUTES`: 1, 5, 15, 30, 60) and Clear the Clipboard After
+(`CLIPBOARD_CLEAR_SECONDS`: 10, 30, 60, 90); `DEFAULT_LOCK_SETTING` is 5 minutes and 30 seconds. A choice shows at
+once; a rejected `onChange` takes it back with a notification.
+
+### Hooks and helpers
+
+- `useInactivityLock({ after /* ms */, onLock, enabled = true, lockOnHide = false }): { lockNow }`
+  (`use-inactivity-lock`): `createInactivityLock` bound to keys, pointers, the wheel, touches and coming back to the
+  page; `lockOnHide` locks at once when the page is hidden (the site's choice).
+- `useClipboardCopy({ after = 30_000, clipboard = navigator.clipboard }): { copy(value): Promise<boolean>, after }`
+  (`use-clipboard-copy`): `copyWithClear`; a newer copy cancels the older one's clearing.
+- `CopyClearButton({ locale, value, name, after?, clipboard?, look? })` (`copy-clear-button`): copies a secret,
+  clears it after, says "Copied. Clears in 30 s.". Interface-web-library's `CopyButton` doesn't clear, so secrets use
+  this one (fingerprints use `CopyButton`).
+- `ITEM_KIND_ICON`, `itemSummary(item, locale)` (`item-kind`); `downloadFile({ name, content, mediaType })`
+  (`file-download`).
 
 ## License
 

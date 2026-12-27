@@ -1,0 +1,29 @@
+@use "style/credential" as *;
+
+.panel {
+  @include stack(24px);
+}
+.fields {
+  @include stack(12px);
+}
+.vault {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid $line;
+}
+.skipped {
+  @include stack(4px);
+  @include scrollbar;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  color: $soft;
+}
+.actions {
+  justify-content: flex-start;
+}

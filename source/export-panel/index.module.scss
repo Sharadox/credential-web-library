@@ -1,0 +1,14 @@
+@use "style/credential" as *;
+
+.panel {
+  @include stack(16px);
+}
+.formats {
+  color: $soft;
+}
+.actions {
+  justify-content: flex-start;
+}
+.dialog {
+  @include stack(16px);
+}

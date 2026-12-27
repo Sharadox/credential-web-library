@@ -19,3 +19,15 @@ test("counts characters beyond ASCII as a large set", () => {
   expect(estimatePasswordStrength("ção").entropy).toBeGreaterThan(estimatePasswordStrength("cao").entropy);
   expect(estimatePasswordStrength("a b").entropy).toBeCloseTo(3 * Math.log2(26 + 33), 10);
 });
+
+test("rates an exact entropy, a generated password's, with the same limits", async () => {
+  const { rateEntropy } = await import("@sharadox/credential-web-library/password-strength");
+  expect([0, 28, 40, 60, 90, 128].map(rateEntropy)).toEqual([
+    "very-weak",
+    "weak",
+    "fair",
+    "strong",
+    "very-strong",
+    "very-strong",
+  ]);
+});

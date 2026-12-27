@@ -1,0 +1,29 @@
+@use "style/credential" as *;
+
+.meta {
+  @include row(8px 12px);
+  color: $soft;
+  font-size: 0.875em;
+}
+.fields {
+  @include stack(0);
+}
+.attachment {
+  @include row(12px);
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px 0;
+  border-bottom: 1px solid $line;
+}
+.size {
+  color: $soft;
+  font-size: 0.875em;
+}
+.dialog {
+  @include stack(16px);
+}
+.passkey {
+  @include stack(4px);
+  padding: 12px 0;
+  border-bottom: 1px solid $line;
+}
