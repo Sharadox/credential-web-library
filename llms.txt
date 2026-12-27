@@ -1,6 +1,6 @@
 # credential-web-library
 
-> The core and interface pieces of Sharadox Credentials, an end-to-end encrypted password manager: credential items (logins with one-time passwords and passkeys, notes, cards, identities), one-time password codes, password and passphrase generation, importers (Google Passwords/Chrome CSV, Proton Pass zip/JSON/CSV, Bitwarden JSON), exporters (Bitwarden JSON, Google CSV) and a store of vaults and items over @sharadox/end-to-end-encryption-web-library's folder client.
+> The core and interface pieces of Sharadox Credentials, an end-to-end encrypted password manager: credential items (logins with one-time passwords and passkeys, notes, cards, identities), one-time password codes, password and passphrase generation, importers (Google Passwords/Chrome CSV, Proton Pass zip/JSON/CSV, Bitwarden JSON), exporters (Bitwarden JSON, Google CSV) and a store of vaults and items over @sharadox/end-to-end-encryption-web-library's folder client (0.3; vaultEnsure makes the account's one default folder, Vault.default, never a second one: default-exists falls back to the listed default).
 
 This file describes the repository itself, for language models and agents.
 

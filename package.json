@@ -1,6 +1,6 @@
 {
   "name": "@sharadox/credential-web-library",
-  "version": "0.2.3",
+  "version": "0.3.1",
   "description": "Password manager core for web, extension and mobile clients: end-to-end encrypted credential items (logins with one-time passwords, notes, cards, identities, passkeys), importers and exporters, a password generator, and its interface pieces.",
   "private": false,
   "license": "SEE LICENSE IN LICENSE.md",
@@ -74,7 +74,7 @@
   },
   "dependencies": {
     "@scure/bip39": "^2.5.0",
-    "@sharadox/end-to-end-encryption-web-library": "0.1.2-development.11",
+    "@sharadox/end-to-end-encryption-web-library": "0.3.0-development.17",
     "@sharadox/icon-web-library": "0.10.0-development.99",
     "@sharadox/interface-web-library": "0.7.1-development.134",
     "@sharadox/web-library": "^0.12.1",

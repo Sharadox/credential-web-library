@@ -2,9 +2,13 @@
 
 What changed in each version of `@sharadox/credential-web-library`, newest first.
 
-## 0.2.3
+## 0.3.1
 
 Item fields fit phones: each value takes its row, with its Show and Copy buttons beside it while both fit, else under it and icon-only when their words don't fit; the one-time code's groups and countdown never split, and its copy button fits like the others. Playwright browser and visual tests of the item panel (desktop, phone, 320 px, sideways).
+
+## 0.3.0
+
+The Personal vault is the account's one default folder: vaultEnsure makes it with default: true and, when another tab or device made it first (default-exists), uses the listed default; Vault.default says which; a vault only named Personal doesn't count. end-to-end-encryption-web-library 0.3.0-development.17.
 
 ## 0.2.2
 
