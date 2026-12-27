@@ -51,3 +51,21 @@ test("counts, sizes and dates in the reader's language", () => {
   expect(dateText("2027-01-04T10:00:00.000Z", "en")).toBe("Jan 4, 2027");
   expect(dateText("2027-01-04T10:00:00.000Z", "pt")).toMatch(/2027/);
 });
+
+test("vaults are called vaults (cofres), as on every screen: no phrase says folder or pasta, in either language", () => {
+  const found: string[] = [];
+  const walk = (node: object, path: string): void => {
+    for (const [key, value] of Object.entries(node) as [string, object][]) {
+      if ("en" in value && "pt" in value) {
+        for (const text of [(value as { en: string }).en, (value as { pt: string }).pt])
+          if (/\b(folders?|pastas?)\b/i.test(text)) found.push(`${path}${key}: ${text}`);
+      } else walk(value, `${path}${key}.`);
+    }
+  };
+  walk(CREDENTIAL_WORDS, "");
+  expect(found).toEqual([]);
+  expect(CREDENTIAL_WORDS.vault.description).toEqual({
+    en: "Safe places for your items. Each vault is end-to-end encrypted and can be shared on its own.",
+    pt: "Lugares seguros para os seus itens. Cada cofre é encriptado de ponta a ponta e pode ser partilhado à parte.",
+  });
+});

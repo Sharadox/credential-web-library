@@ -40,8 +40,8 @@ export const CREDENTIAL_WORDS = {
   vault: {
     title: { en: "Vaults", pt: "Cofres" },
     description: {
-      en: "Folders for your items. Each one is end-to-end encrypted and can be shared on its own.",
-      pt: "Pastas para os seus itens. Cada uma é encriptada de ponta a ponta e pode ser partilhada à parte.",
+      en: "Safe places for your items. Each vault is end-to-end encrypted and can be shared on its own.",
+      pt: "Lugares seguros para os seus itens. Cada cofre é encriptado de ponta a ponta e pode ser partilhado à parte.",
     },
     all: { en: "All Items", pt: "Todos os Itens" },
     count: { en: "{count} items", pt: "{count} itens" },
