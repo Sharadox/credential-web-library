@@ -63,10 +63,9 @@ test("a new login: every value typed, a generated password, an address and a fie
   await press("Show Password");
   expect(field("Password").type).toBe("text");
   await press("Hide Password");
-  await press("Add Address");
-  await type("Address 1", "bank.example");
-  await press("Add Address");
-  await press("Remove Address 2");
+  await type("Web Address 1", "bank.example");
+  await press("Add Web Address");
+  await press("Remove Web Address 2");
   await type("One-Time Password", "GEZDGNBVGY3TQOJQ");
   await press("Add Field");
   await type("Field Name 1", "Customer Number");
@@ -112,10 +111,9 @@ test("errors show as they are typed, and nothing is sent until they are fixed", 
   expect(screen.getByText("Fix the fields marked above.")).toBeTruthy();
   await type("Name", "Bank");
   expect(screen.queryByText("Give the item a name.")).toBeNull();
-  await press("Add Address");
-  await type("Address 1", "not an address");
+  await type("Web Address 1", "not an address");
   expect(screen.getByText("Enter a web address, like example.com.")).toBeTruthy();
-  await type("Address 1", "");
+  await type("Web Address 1", "");
   await type("One-Time Password", "otpauth://hotp/x?secret=GEZDGNBV");
   expect(screen.getByText("This isn't a one-time password setup this app can read.")).toBeTruthy();
   await type("One-Time Password", "");
@@ -268,10 +266,45 @@ test("one address or field changed among several; empty fields dropped; an unkno
   cleanup();
   const login = await draw();
   await type("Name", "Mail");
-  await press("Add Address");
-  await press("Add Address");
-  await type("Address 2", "mail.example");
-  await type("Address 1", "example.com");
+  await press("Add Web Address");
+  await type("Web Address 2", "mail.example");
+  await type("Web Address 1", "example.com");
   await save();
   expect(login.store.itemCreate.mock.calls[0]![0].item.urls).toEqual(["example.com", "mail.example"]);
+});
+
+test("a new login shows its web address field at once; more are added and saved in order", async () => {
+  const { store } = await draw();
+  await type("Name", "Bank");
+  await type("Web Address 1", "https://bank.example/login");
+  await press("Add Web Address");
+  await type("Web Address 2", "bank.example");
+  await save();
+  expect(store.itemCreate.mock.calls[0]![0].item.urls).toEqual(["https://bank.example/login", "bank.example"]);
+});
+
+test("a web address is http, https or a bare host; one the item already had stays as it is", async () => {
+  const invalid = "Enter a web address, like example.com.";
+  await draw();
+  for (const value of ["javascript:alert(1)", "ftp://files.example", "https://", "bank example"]) {
+    await type("Web Address 1", value);
+    expect(screen.getByText(invalid)).toBeTruthy();
+  }
+  for (const value of ["http://bank.example", "https://bank.example/login?next=1", "bank.example", "localhost:3000"]) {
+    await type("Web Address 1", value);
+    expect(screen.queryByText(invalid)).toBeNull();
+  }
+  cleanup();
+  const { store } = await draw({ item: LOGIN });
+  expect(field("Web Address 2").value).toBe("android://bank.app");
+  expect(screen.queryByText(invalid)).toBeNull();
+  await save();
+  expect(store.itemWrite.mock.calls[0]![0].item.urls).toEqual(["https://bank.example", "android://bank.app"]);
+});
+
+test("editing a login without addresses shows one empty web address field, left out when saved empty", async () => {
+  const { store } = await draw({ item: { ...LOGIN, item: { ...LOGIN.item, urls: [] } as typeof LOGIN.item } });
+  expect(field("Web Address 1").value).toBe("");
+  await save();
+  expect(store.itemWrite.mock.calls[0]![0].item.urls).toEqual([]);
 });

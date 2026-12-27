@@ -55,14 +55,17 @@ const BRANDS: Record<string, Words> = CREDENTIAL_WORDS.brand;
 
 const MONTHS = Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, "0"));
 
-/** Whether a saved address reads as one (an app's own scheme included); without a scheme it is taken as https. */
+/**
+ * Whether a typed address is a web address: `http://` or `https://` with a host, or a bare host (`example.com`,
+ * `localhost:3000`, taken as https). Any other scheme (`javascript:`, `ftp:`) is refused; spaces too.
+ */
 const isAddress = (value: string) => {
-  try {
-    new URL(/^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`);
-    return true;
-  } catch {
-    return false;
-  }
+  if (/\s/.test(value)) return false;
+  const scheme = /^([a-z][a-z0-9+.-]*):\/\//i.exec(value)?.[1]?.toLowerCase();
+  const bare = scheme === undefined && !/^[a-z][a-z0-9+.-]*:(?!\d)/i.test(value);
+  if (!bare && scheme !== "http" && scheme !== "https") return false;
+  const address = bare ? `https://${value}` : value;
+  return URL.canParse(address) && new URL(address).hostname !== "";
 };
 
 /** Whether a one-time password setup can be read. */
@@ -75,14 +78,18 @@ const isOneTimePassword = (value: string) => {
   }
 };
 
-/** What's wrong with each field of the draft, by its key (`urls.0`, `fields.1`). */
-const errorsOf = (draft: CredentialItem) => {
+/** A login always shows at least one web address field, empty until typed in (left out when saved empty). */
+const withAddressField = (item: CredentialItem): CredentialItem =>
+  item.kind === "login" && item.urls.length === 0 ? { ...item, urls: [""] } : item;
+
+/** What's wrong with each field of the draft, by its key (`urls.0`, `fields.1`); `kept` are addresses it already had. */
+const errorsOf = (draft: CredentialItem, kept: ReadonlySet<string>) => {
   const words = CREDENTIAL_WORDS.form;
   const errors: Record<string, Words> = {};
   if (!draft.name.trim()) errors.name = words.nameRequired;
   if (draft.kind === "login") {
     draft.urls.forEach((url, index) => {
-      if (url.trim() && !isAddress(url.trim())) errors[`urls.${index}`] = words.urlInvalid;
+      if (url.trim() && !kept.has(url) && !isAddress(url.trim())) errors[`urls.${index}`] = words.urlInvalid;
     });
     const code = draft.oneTimePassword?.trim();
     if (code && !isOneTimePassword(code)) errors.oneTimePassword = words.oneTimePasswordInvalid;
@@ -131,9 +138,10 @@ export function ItemForm({
   const words = CREDENTIAL_WORDS.form;
   const label = CREDENTIAL_WORDS.field;
   const text = (phrase: Words, values?: Record<string, string | number>) => say(phrase, locale, values);
-  const [draft, setDraft] = useState<CredentialItem>(
-    () => item?.item ?? createCredentialItem({ kind }, { now: now() }),
+  const [draft, setDraft] = useState<CredentialItem>(() =>
+    withAddressField(item?.item ?? createCredentialItem({ kind }, { now: now() })),
   );
+  const [kept] = useState(() => new Set(item?.item.kind === "login" ? item.item.urls : []));
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -141,7 +149,7 @@ export function ItemForm({
   const [passwordShown, setPasswordShown] = useState(false);
   const [generating, setGenerating] = useState(false);
 
-  const errors = errorsOf(draft);
+  const errors = errorsOf(draft, kept);
   const errorOn = (key: string) => (errors[key] && (key !== "name" || submitted) ? text(errors[key]) : null);
   const set = (patch: Record<string, unknown>) => {
     setDraft((current) => ({ ...current, ...patch }) as CredentialItem);

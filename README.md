@@ -286,7 +286,8 @@ is something in them.
 One read-only value, with the compact badge beside its label, a copy button that clears the clipboard after
 (`CopyClearButton`), and, for a hidden value, Show / Hide (`aria-pressed`): until shown, the page holds a fixed mask,
 never the value. A web address is a `next/link` opening in a new tab through web-library's `newTab()`; an app's
-address (`android://…`) stays text.
+address (`android://…`) stays text. `ItemPanel` shows each of a login's web addresses this way, each with its own copy
+button (labelled Web Address, numbered when there are several).
 
 ### `item-form`: `ItemForm`
 
@@ -297,7 +298,9 @@ address (`android://…`) stays text.
 ```
 
 Create (`kind`, login unless told) or edit (`item`): the kind's fields (a login's password with Show and Generate,
-which opens the `PasswordGenerator` in a dialog; its addresses added and removed; its one-time password checked;
+which opens the `PasswordGenerator` in a dialog; its web addresses, one field shown from the start and more added
+and removed, each `http://`, `https://` or a bare host such as `example.com` (taken as https; any other scheme is
+refused, though an address the item already had, like an imported `android://…`, stays); its one-time password checked;
 a card's month from a list and year checked; every identity field), the note, Favorite, custom fields (added,
 removed, hidden or not) and attachments (added from files, removed; over `ATTACHMENT_MAXIMUM_SIZE` in all, a clear
 error and nothing added). Errors show as they are typed (the name's once Save was pressed). Save calls `onChange`
