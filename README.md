@@ -167,9 +167,11 @@ or a key wrap it forged is refused (the call rejects). Content that decrypts but
 (`{ id, reason }`) instead of failing the list. Items are checked, sizes included, before anything is sent.
 
 - `vaultList(): Promise<{ vaults: Vault[], refused }>`; `Vault` is `{ id, name, color, description, permission,
-owner, invitation, rotation }`.
+owner, default, invitation, rotation }` (`default`: the account's one default vault, its Personal vault).
 - `vaultCreate({ name, color?, description? }): Promise<string>`; `vaultEnsure({ name }): Promise<Vault>` (the
-  account's first own vault, made with that name, a display text, when it has none); `vaultRename({ vaultId, name,
+  account's default vault, made with that name, a display text, as the folder's default when it has none; a second
+  tab or device making it at once gets `default-exists` and uses the listed default, so there is only ever one; a
+  vault only named like it doesn't count); `vaultRename({ vaultId, name,
 color?, description? })`; `vaultDelete({ vaultId })`.
 - `itemList({ vaultId }): Promise<{ items: StoredItem[], refused }>` (every page; `StoredItem` is `{ id, vaultId,
 item, deleted }`); `itemRead({ itemId })` (throws a `CredentialItemError` for invalid content).

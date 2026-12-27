@@ -92,6 +92,44 @@ test("lists, renames and deletes vaults; ensures a first one by the caller's nam
   expect((await store.vaultList()).vaults.map((vault) => vault.name)).toEqual(["Personal"]);
 });
 
+test("the Personal vault is the account's one default vault: made once, even by two tabs at the same moment", async () => {
+  const { owner, storeOf } = await setUp();
+  const [first, second] = await Promise.all([
+    storeOf(owner).vaultEnsure({ name: "Personal" }),
+    storeOf(owner).vaultEnsure({ name: "Personal" }),
+  ]);
+  expect(second.id).toBe(first.id);
+  expect(first).toMatchObject({ name: "Personal", default: true });
+  const { vaults } = await storeOf(owner).vaultList();
+  expect(vaults.filter((vault) => vault.default)).toHaveLength(1);
+  expect(vaults).toHaveLength(1);
+});
+
+test("an existing default vault is used whatever its name, and a vault only named Personal doesn't count", async () => {
+  const { owner, storeOf } = await setUp();
+  const store = storeOf(owner);
+  const named = await store.vaultCreate({ name: "Personal" });
+  expect((await store.vaultList()).vaults[0]).toMatchObject({ id: named, default: false });
+  const ensured = await store.vaultEnsure({ name: "Personal" });
+  expect(ensured.id).not.toBe(named);
+  expect(ensured.default).toBe(true);
+
+  const other = await setUp();
+  const kept = await other
+    .clientOf(other.owner)
+    .folderCreate({ metadata: { version: 1, name: "Mine" }, default: true });
+  expect((await other.storeOf(other.owner).vaultEnsure({ name: "Personal" })).id).toBe(kept);
+});
+
+test("a refusal other than an existing default is passed on", async () => {
+  const { owner, clientOf } = await setUp();
+  const client = clientOf(owner);
+  const failing = { ...client, folderCreate: async () => Promise.reject(new FolderApiError(500, "unavailable")) };
+  await expect(createCredentialStore({ client: failing }).vaultEnsure({ name: "Personal" })).rejects.toThrow(
+    FolderApiError,
+  );
+});
+
 test("reads every page; an item whose content isn't valid comes back refused, not thrown", async () => {
   const { owner, clientOf, storeOf } = await setUp();
   const store = storeOf(owner, 2);
