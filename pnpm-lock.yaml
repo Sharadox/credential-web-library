@@ -18,8 +18,8 @@ importers:
         specifier: 0.10.0-development.99
         version: 0.10.0-development.99(react@19.3.1)
       '@sharadox/interface-web-library':
-        specifier: 0.7.0-development.131
-        version: 0.7.0-development.131(next@16.4.5(@babel/core@7.29.13)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)
+        specifier: 0.7.1-development.134
+        version: 0.7.1-development.134(next@16.4.5(@babel/core@7.29.13)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)
       '@sharadox/web-library':
         specifier: ^0.12.1
         version: 0.12.1
@@ -720,8 +720,8 @@ packages:
       react:
         optional: true
 
-  '@sharadox/interface-web-library@0.7.0-development.131':
-    resolution: {integrity: sha512-LMRnFWkxgp3PJ7/pD8nKlW0swp3tUV1o6mdRS5TrgUCozJ8pCIDxikAIDLhSAblDOHIRbRFIX4RgjCvtSABPGA==}
+  '@sharadox/interface-web-library@0.7.1-development.134':
+    resolution: {integrity: sha512-M9VHDsgn3fE1Qb9grFDP5aEbJFsm+p01i8qzdqOq+JLhFr2C18kuVQzIhuYwiXSm3SObXstdmkagyOv6TDrmsQ==}
     engines: {node: '>=26'}
     peerDependencies:
       kysely: '>=0.28'
@@ -2372,7 +2372,7 @@ snapshots:
     optionalDependencies:
       react: 19.3.1
 
-  '@sharadox/interface-web-library@0.7.0-development.131(next@16.4.5(@babel/core@7.29.13)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)':
+  '@sharadox/interface-web-library@0.7.1-development.134(next@16.4.5(@babel/core@7.29.13)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)':
     dependencies:
       '@sharadox/icon-web-library': 0.10.0-development.99(react@19.3.1)
       '@sharadox/pointer-web-library': 0.5.1(react@19.3.1)
