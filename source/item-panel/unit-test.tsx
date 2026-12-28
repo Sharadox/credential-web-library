@@ -222,6 +222,17 @@ test("a read-only vault: no Edit, Move or Delete; no other vault to move to says
   expect((screen.getByRole("button", { name: "Move" }) as HTMLButtonElement).disabled).toBe(true);
 });
 
+test("a vault someone left, waiting for its new key: no Edit, Move, Delete or Restore, even with every permission", async () => {
+  const rotating = VAULTS.map((vault) => (vault.id === "personal" ? { ...vault, rotation: true } : vault));
+  await draw(LOGIN, { vaults: rotating });
+  expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "More Actions" })).toBeNull();
+  cleanup();
+  await draw({ ...LOGIN, deleted: true }, { vaults: rotating });
+  expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "More Actions" })).toBeNull();
+});
+
 test("without onEdit there is no Edit; a skeleton while the item is on its way", async () => {
   await draw(LOGIN, { onEdit: undefined, back: undefined });
   expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();

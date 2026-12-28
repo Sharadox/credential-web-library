@@ -35,6 +35,7 @@ const clientOf = () =>
     memberSet: vi.fn(async () => {}),
     memberRemove: vi.fn(async () => {}),
     memberAccept: vi.fn(async () => {}),
+    folderRotate: vi.fn(async () => {}),
   }) as unknown as { [Key in keyof FolderClient]: ReturnType<typeof vi.fn> } & FolderClient;
 
 const MARTA = { accountId: "account-marta", fingerprint: "9999 8888 7777 6666 5555 4444 3333 2222" };
@@ -205,6 +206,30 @@ test("without the share permission the list is read-only", async () => {
     true,
   );
   expect(screen.queryByRole("button", { name: "Remove rui" })).toBeNull();
+});
+
+test("a vault someone left: member changes wait for its new key; Renew Key here opens them again", async () => {
+  const { client, onChanged } = await draw(vaultOf({ id: "family", name: "Family", rotation: true }));
+  expect(screen.getByRole("heading", { name: "Someone Left This Vault" })).toBeTruthy();
+  expect(screen.queryByRole("textbox", { name: "Identifier" })).toBeNull();
+  expect(screen.queryByText("Only members allowed to share can add or change members.")).toBeNull();
+  expect((within(member("rui")).getByRole("checkbox", { name: "Write for rui" }) as HTMLInputElement).disabled).toBe(
+    true,
+  );
+  expect(screen.queryByRole("button", { name: "Remove rui" })).toBeNull();
+  await press("Renew Key");
+  expect(client.folderRotate).toHaveBeenCalledWith({ folderId: "family" });
+  expect(onChanged).toHaveBeenCalled();
+  expect(screen.queryByRole("heading", { name: "Someone Left This Vault" })).toBeNull();
+  expect(screen.getByRole("textbox", { name: "Identifier" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Remove rui" })).toBeTruthy();
+});
+
+test("a vault someone left, to a member who can't share: Waiting for a New Key, the list read-only", async () => {
+  await draw(vaultOf({ id: "family", name: "Family", rotation: true, owner: false, permission: NONE }), "pt");
+  expect(screen.getByRole("heading", { name: "À Espera de uma Nova Chave" })).toBeTruthy();
+  expect(screen.getByText("Só os membros que podem partilhar adicionam ou alteram membros.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Renovar Chave" })).toBeNull();
 });
 
 test("an invitation: its members to compare, and Accept", async () => {
