@@ -1,11 +1,11 @@
 import { FolderApiError } from "@sharadox/end-to-end-encryption-web-library/folder-api-error";
 import { z } from "zod";
-import type { Folder, Item } from "@sharadox/end-to-end-encryption-web-library/folder-client/type";
+import type { Folder, Item, UnverifiedItem } from "@sharadox/end-to-end-encryption-web-library/folder-client/type";
 import { parseCredentialItem } from "@sharadox/credential-web-library/credential-item";
 import { CredentialItemError } from "@sharadox/credential-web-library/credential-item-error";
 import type {
   CredentialItem,
-  CredentialItemRefusalReason,
+  CredentialReadRefusalReason,
 } from "@sharadox/credential-web-library/credential-item/type";
 import type {
   CredentialStore,
@@ -29,7 +29,7 @@ const VAULT_METADATA = z.object({
   description: z.string().optional(),
 });
 
-type Parsed<Value> = { ok: true; value: Value } | { ok: false; reason: CredentialItemRefusalReason };
+type Parsed<Value> = { ok: true; value: Value } | { ok: false; reason: CredentialReadRefusalReason };
 
 const parseVault = (folder: Folder): Parsed<Vault> => {
   const metadata = folder.metadata as { version?: unknown };
@@ -46,7 +46,9 @@ const parseVault = (folder: Folder): Parsed<Vault> => {
   };
 };
 
-const parseItem = (entry: Item): Parsed<StoredItem> => {
+const parseItem = (entry: Item | UnverifiedItem): Parsed<StoredItem> => {
+  // Failed its check (signed by no member's key, or a ciphertext that doesn't open): never shown, never closing the vault.
+  if (!entry.verified) return { ok: false, reason: "unverified" };
   const parsed = parseCredentialItem(entry.content);
   if (!parsed.ok) return { ok: false, reason: parsed.reason };
   return { ok: true, value: { id: entry.id, vaultId: entry.folderId, item: parsed.item, deleted: entry.deleted } };
@@ -70,7 +72,9 @@ const metadataOf = ({ name, color, description }: Omit<VaultMetadata, "version">
  * vaults are folders, items are folder items holding a credential item's JSON, everything end-to-end encrypted,
  * signed and checked by the client, so a server that changes a ciphertext or a key wrap is refused (the call
  * rejects). Content that decrypts but isn't a valid vault or item comes back as a refusal instead of failing the
- * whole list. Items are checked (`parseCredentialItem`, sizes included) before anything is sent. A create, write or
+ * whole list, and so does an item that fails its check (`unverified`: show it as "Can't Be Verified", never its
+ * content); an item a member wrote before their account was deleted still opens (their public keys stay with the
+ * vault, as an anonymous former member). Items are checked (`parseCredentialItem`, sizes included) before anything is sent. A create, write or
  * move into a vault waiting for its next key (`rotation`: a member left) is refused by the server with a
  * `FolderApiError` whose reason is `rotation` (409), until a member who may share gives it one (`client.folderRotate`). Platform-neutral:
  * the same store runs in a browser, an extension, a phone app or an agent.

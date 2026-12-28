@@ -240,9 +240,16 @@ test("refuses what a server changed: a swapped ciphertext, a forged wrap", async
   const vaultId = await store.vaultCreate({ name: "Personal" });
   const one = await store.itemCreate({ vaultId, item: login() });
   const two = await store.itemCreate({ vaultId, item: createCredentialItem({ kind: "note", name: "Two" }) });
+  const three = await store.itemCreate({ vaultId, item: createCredentialItem({ kind: "note", name: "Three" }) });
   server.swapItemVersions(one, two);
-  await expect(store.itemRead({ itemId: one })).rejects.toThrow();
-  await expect(store.itemList({ vaultId })).rejects.toThrow();
+  // Never shown, and never closing the vault: the rest still opens, the changed ones come back as `unverified`.
+  await expect(store.itemRead({ itemId: one })).rejects.toEqual(new CredentialItemError("unverified"));
+  const listed = await store.itemList({ vaultId });
+  expect(listed.items.map((entry) => entry.id)).toEqual([three]);
+  expect(listed.refused).toEqual([
+    { id: one, reason: "unverified" },
+    { id: two, reason: "unverified" },
+  ]);
   server.forgeWrap(vaultId, "owner");
   await expect(storeOf(owner).vaultList()).rejects.toThrow();
 });
@@ -303,8 +310,11 @@ test("a vault waiting for a new key refuses writes as `rotation`, and takes them
   const elsewhere = await store.itemCreate({ vaultId: other, item: login() });
   await clientOf(owner).memberAdd({ folderId: vaultId, identifier: "friend", permission: WRITE });
   await clientOf(friend).memberAccept({ folderId: vaultId });
+  const written = await storeOf(friend).itemCreate({ vaultId, item: login() });
   server.deleteMember("friend");
   expect((await store.vaultList()).vaults.find((vault) => vault.id === vaultId)?.rotation).toBe(true);
+  // What they wrote still opens: their public keys stay with the vault, as an anonymous former member.
+  expect((await store.itemRead({ itemId: written })).item.name).toBe("Bank Of Lisbon");
 
   const rotation = expect.objectContaining({ status: 409, reason: "rotation" });
   await expect(store.itemCreate({ vaultId, item: login() })).rejects.toThrow(FolderApiError);
@@ -315,7 +325,7 @@ test("a vault waiting for a new key refuses writes as `rotation`, and takes them
   await clientOf(owner).folderRotate({ folderId: vaultId });
   expect((await store.vaultList()).vaults.find((vault) => vault.id === vaultId)?.rotation).toBe(false);
   await store.itemCreate({ vaultId, item: login() });
-  expect((await store.itemList({ vaultId })).items).toHaveLength(2);
+  expect((await store.itemList({ vaultId })).items).toHaveLength(3);
 });
 
 test("a conflict stays what the server said, without reading the vault list (the server answers `rotation` itself)", async () => {

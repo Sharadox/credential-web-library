@@ -103,6 +103,12 @@ export type CredentialItemInput<Kind extends CredentialItemKind> = { kind: Kind 
  */
 export type CredentialItemRefusalReason = "unsupported-version" | "attachment-too-large" | "item-too-large" | "invalid";
 
+/**
+ * Why a stored item can't be read: a refusal of its content, or `unverified`, an item that failed its check (signed
+ * by no member's key, or a ciphertext that doesn't open), shown as "Can't Be Verified", never its content.
+ */
+export type CredentialReadRefusalReason = CredentialItemRefusalReason | "unverified";
+
 /** The result of `parseCredentialItem`. */
 export type CredentialItemParse =
   { ok: true; item: CredentialItem } | { ok: false; reason: CredentialItemRefusalReason; issues: string[] };

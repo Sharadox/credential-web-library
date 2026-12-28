@@ -26,6 +26,8 @@ const MEMBERS = [
   memberOf({ id: "m-rui", identifier: "rui", permission: { write: true, delete: false, share: false } }),
   memberOf({ id: "m-agent", identifier: "agent", kind: "access", invitation: true }),
   memberOf({ id: "m-gone", identifier: "gone", former: true }),
+  // A member whose account was deleted: its keys stay, with no name.
+  { ...memberOf({ id: "m-anonymous", identifier: "" }), kind: "anonymous", identifier: null, former: true },
 ];
 
 const clientOf = () =>

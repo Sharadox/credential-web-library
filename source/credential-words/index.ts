@@ -486,6 +486,22 @@ export const CREDENTIAL_WORDS = {
       pt: "Alguém saiu deste cofre. Pode lê-lo, e poderá voltar a adicionar quando um membro que o partilha renovar a sua chave.",
     },
   },
+  /**
+   * Items of a vault that failed their check (signed by no member's key, or a ciphertext that doesn't open): never
+   * shown, counted on one card, so the rest of the vault opens.
+   */
+  unverified: {
+    titleOne: { en: "1 Item Can't Be Verified", pt: "1 Item Não Pode Ser Verificado" },
+    title: { en: "{count} Items Can't Be Verified", pt: "{count} Itens Não Podem Ser Verificados" },
+    descriptionOne: {
+      en: "It was changed, or signed by someone who isn't a member, so it isn't shown. Everything else in this vault is.",
+      pt: "Foi alterado, ou assinado por alguém que não é membro, por isso não é mostrado. Tudo o resto deste cofre é.",
+    },
+    description: {
+      en: "They were changed, or signed by someone who isn't a member, so they aren't shown. Everything else in this vault is.",
+      pt: "Foram alterados, ou assinados por alguém que não é membro, por isso não são mostrados. Tudo o resto deste cofre é.",
+    },
+  },
   lock: {
     title: { en: "Locking", pt: "Bloqueio" },
     description: {
@@ -517,6 +533,10 @@ export const CREDENTIAL_WORDS = {
     },
     "item-too-large": { en: "This item is too large to save.", pt: "Este item é demasiado grande para guardar." },
     invalid: { en: "Something in it isn't valid.", pt: "Algo nele não é válido." },
+    unverified: {
+      en: "This item can't be verified: it was changed, or signed by someone who isn't a member.",
+      pt: "Este item não pode ser verificado: foi alterado, ou assinado por alguém que não é membro.",
+    },
     "unsupported-version": {
       en: "A newer version of the app wrote this. Update the app.",
       pt: "Uma versão mais recente da aplicação escreveu isto. Atualize a aplicação.",
