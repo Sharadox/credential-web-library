@@ -71,8 +71,8 @@ const metadataOf = ({ name, color, description }: Omit<VaultMetadata, "version">
  * signed and checked by the client, so a server that changes a ciphertext or a key wrap is refused (the call
  * rejects). Content that decrypts but isn't a valid vault or item comes back as a refusal instead of failing the
  * whole list. Items are checked (`parseCredentialItem`, sizes included) before anything is sent. A create, write or
- * move into a vault waiting for its next key (`rotation`: a member left) is refused with a `FolderApiError` whose
- * reason is `rotation` (409), until a member who may share gives it one (`client.folderRotate`). Platform-neutral:
+ * move into a vault waiting for its next key (`rotation`: a member left) is refused by the server with a
+ * `FolderApiError` whose reason is `rotation` (409), until a member who may share gives it one (`client.folderRotate`). Platform-neutral:
  * the same store runs in a browser, an extension, a phone app or an agent.
  *
  * @example
@@ -94,19 +94,6 @@ export function createCredentialStore({
       else refused.push({ id: folder.id, reason: parsed.reason });
     }
     return { vaults, refused };
-  };
-
-  // The server answers a write to a vault waiting for its next key as any other conflict: a conflict on a vault whose
-  // list entry says so is refused as `rotation` instead, so the words say what to do.
-  const rotationChecked = async <Value>(vaultId: string, perform: () => Promise<Value>): Promise<Value> => {
-    try {
-      return await perform();
-    } catch (error) {
-      if (!(error instanceof FolderApiError) || error.reason !== "conflict") throw error;
-      const folders = await client.folderList().catch(() => []);
-      if (folders.some((folder) => folder.id === vaultId && folder.rotation)) throw new FolderApiError(409, "rotation");
-      throw error;
-    }
   };
 
   const vaultCreate: CredentialStore["vaultCreate"] = (input) => client.folderCreate({ metadata: metadataOf(input) });
@@ -135,7 +122,7 @@ export function createCredentialStore({
 
   const itemCreate: CredentialStore["itemCreate"] = async ({ vaultId, item }) => {
     const content = checked(item);
-    return rotationChecked(vaultId, () => client.itemCreate({ folderId: vaultId, content }));
+    return client.itemCreate({ folderId: vaultId, content });
   };
 
   return {
@@ -161,7 +148,7 @@ export function createCredentialStore({
     itemCreate,
     itemWrite: async ({ itemId, item }) => {
       checked(item);
-      const { vaultId, item: old } = await itemRead({ itemId });
+      const old = (await itemRead({ itemId })).item;
       const time = now().toISOString();
       const next = { ...item, createdAt: old.createdAt, updatedAt: time } as CredentialItem;
       if (next.kind === "login" && old.kind === "login" && old.password !== "" && old.password !== next.password) {
@@ -171,10 +158,10 @@ export function createCredentialStore({
         );
       }
       const content = checked(next);
-      await rotationChecked(vaultId, () => client.itemWrite({ itemId, content }));
+      await client.itemWrite({ itemId, content });
       return next;
     },
-    itemMove: ({ itemId, vaultId }) => rotationChecked(vaultId, () => client.itemMove({ itemId, folderId: vaultId })),
+    itemMove: ({ itemId, vaultId }) => client.itemMove({ itemId, folderId: vaultId }),
     itemDelete: ({ itemId }) => client.itemDelete({ itemId }),
     itemRestore: ({ itemId }) => client.itemRestore({ itemId }),
     importInto: async ({ result, vaultIds = {}, onProgress = () => {} }) => {

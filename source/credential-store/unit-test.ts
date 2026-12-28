@@ -318,20 +318,22 @@ test("a vault waiting for a new key refuses writes as `rotation`, and takes them
   expect((await store.itemList({ vaultId })).items).toHaveLength(2);
 });
 
-test("any other conflict, or one it can't check, stays what the server said", async () => {
+test("a conflict stays what the server said, without reading the vault list (the server answers `rotation` itself)", async () => {
   const { owner, clientOf } = await setUp();
   const client = clientOf(owner);
   const conflict = new FolderApiError(409, "conflict");
-  const failing = (folderList: () => Promise<never[]>) =>
-    createCredentialStore({
-      client: { ...client, itemCreate: async () => Promise.reject(conflict), folderList },
-      now: () => NOW,
-    });
-  await expect(failing(async () => []).itemCreate({ vaultId: "gone", item: login() })).rejects.toBe(conflict);
-  await expect(
-    failing(async () => Promise.reject(new Error("offline"))).itemCreate({ vaultId: "gone", item: login() }),
-  ).rejects.toBe(conflict);
-  const forbidden = new FolderApiError(403, "forbidden");
-  const refusing = createCredentialStore({ client: { ...client, itemCreate: async () => Promise.reject(forbidden) } });
-  await expect(refusing.itemCreate({ vaultId: "any", item: login() })).rejects.toBe(forbidden);
+  let listed = 0;
+  const failing = createCredentialStore({
+    client: {
+      ...client,
+      itemCreate: async () => Promise.reject(conflict),
+      folderList: async () => {
+        listed += 1;
+        return client.folderList();
+      },
+    },
+    now: () => NOW,
+  });
+  await expect(failing.itemCreate({ vaultId: "any", item: login() })).rejects.toBe(conflict);
+  expect(listed).toBe(0);
 });
