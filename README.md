@@ -179,7 +179,8 @@ or a key wrap it forged is refused (the call rejects). Content that decrypts but
 (`{ id, reason }`) instead of failing the list. Items are checked, sizes included, before anything is sent.
 
 - `vaultList(): Promise<{ vaults: Vault[], refused }>`; `Vault` is `{ id, name, color, description, permission,
-owner, default, invitation, rotation }` (`default`: the account's one default vault, its Personal vault).
+owner, default, invitation, rotation }` (`default`: the account's one default vault, its Personal vault;
+  `rotation`: someone left it, a member's account or Access deleted, and it waits for its new key).
 - `vaultCreate({ name, color?, description? }): Promise<string>`; `vaultEnsure({ name }): Promise<Vault>` (the
   account's default vault, made with that name, a display text, as the folder's default when it has none; a second
   tab or device making it at once gets `default-exists` and uses the listed default, so there is only ever one; a
@@ -191,6 +192,9 @@ item, deleted }`); `itemRead({ itemId })` (throws a `CredentialItemError` for in
   `createdAt`, sets `updatedAt`, and when a login's password changes puts the old one first in `passwordHistory`
   (at most `PASSWORD_HISTORY_LIMIT`, 20).
 - `itemMove({ itemId, vaultId })`, `itemDelete({ itemId })` (to the trash), `itemRestore({ itemId })`.
+- A create, write or move into a vault waiting for its new key is refused by the folder API with a `FolderApiError` whose `reason` is
+  `rotation` (status 409), "This vault needs a new key first.", until a member who may share calls the folder
+  client's `folderRotate({ folderId })` (`VaultRotationNotice` does).
 - `importInto({ result, vaultIds?, onProgress? }): Promise<{ created, vaults: { name, id }[] }>`: each imported vault
   with items into the vault `vaultIds[name]` names, or a new vault of its name; `onProgress({ done, total })`.
 - `exportAll(): Promise<{ vaults, refused }>`: every accepted vault and its items not in the trash, ready for an
@@ -242,10 +246,14 @@ interface pieces' own transitions.
 
 - `CREDENTIAL_WORDS`: every text of every piece, `{ en, pt }`, Title Case for titles, labels and buttons.
 - `say(words, locale, values?)`: a phrase with its `{name}` values put in.
-- `explainCredentialError(error, locale)`: a known `reason` (the folder API's `forbidden`, `not-found`, `conflict`,
-  `unauthorized`; an item's `attachment-too-large`, `item-too-large`, `invalid`, `unsupported-version`; an importer's
+- `explainCredentialError(error, locale)`: first the account system's `refusal` on a folder API 403
+  (end-to-end-encryption's `FolderApiError`: `prohibition`, `authorization`, `authentication`, `closed`, each its own
+  words in `CREDENTIAL_WORDS.refusal`), else a known `reason` (the folder API's `forbidden`, `not-found`, `conflict`,
+  `unauthorized`, `rotation`; an item's `attachment-too-large`, `item-too-large`, `invalid`, `unsupported-version`; an importer's
   `encrypted-export`, `malformed`, `unsupported-format`) in words, anything else as "Something went wrong"; never the
   error's own message.
+- `CREDENTIAL_WORDS.rotation`: `VaultRotationNotice`'s words (`title`, `description`, `renew`, `renewing`,
+  `renewed`, `waitingTitle`, `waitingDescription`); `CREDENTIAL_WORDS.error.rotation`: a write refused until then.
 - `explainImportSkip(reason, locale)`, `itemCountText(count, locale)`, `sizeText(bytes, locale)`,
   `dateText(iso, locale)`.
 
@@ -289,7 +297,8 @@ End-to-End Encrypted badge; Edit (only in a vault it may write to; Restore for a
 Move (to another vault it may write to), Delete (to the trash), Restore, each in its own dialog, each shown at once and
 handed to `onChange` once the store took it. Tabs: Details (every value with `ItemField`, the one-time password with
 `OneTimePasswordCode`, and a login's password followed by `PasswordBreachButton`), Password History, Passkeys and Attachments (each downloadable), the last three only when there
-is something in them.
+is something in them. In a vault waiting for its new key (`rotation`) nothing changes: no Edit, Move, Delete or
+Restore.
 
 ### `item-field`: `ItemField`
 
@@ -379,7 +388,8 @@ Encrypted badge, that the file is NOT encrypted. Files are named `credentials-<y
 ### `vault-share-dialog`: `VaultShareDialog`
 
 ```ts
-{ locale, client: Pick<FolderClient, "memberList" | "memberAdd" | "memberSet" | "memberRemove" | "memberAccept">,
+{ locale,
+  client: Pick<FolderClient, "memberList" | "memberAdd" | "memberSet" | "memberRemove" | "memberAccept" | "folderRotate">,
   resolveAccount: (identifier: string) => Promise<{ accountId: string; fingerprint: string } | null>,
   resolveHandle?: (accountId: string) => Promise<string | null>,
   vault: Vault, open: boolean, onClose: () => void, onChanged?: () => void }
@@ -397,6 +407,28 @@ looks each account id up once (the account library's public key read with `?acco
 none, the account id shows. For each: fingerprint, Account or Agent, Owner, Invited, permissions that change at once and
 go back when refused, Remove with its warning that the vault's key changes. Without the share permission it is
 read-only. For an invitation: its members to compare, and Accept (`memberAccept`, then `onChanged` and `onClose`).
+A vault someone left (`rotation`) shows `VaultRotationNotice` first, and no member changes until Renew Key gave it its
+new key (then `onChanged`).
+
+### `vault-rotation-notice`: `VaultRotationNotice`
+
+```ts
+{ locale, client: Pick<FolderClient, "folderRotate">, vault: Vault, onRotated?: () => void }
+```
+
+Where a vault shows (its page, above its items), what a vault someone left needs: when a member's account or Access
+is deleted, the server marks the vault `rotation`, and its writes answer 409 until a member who may share gives it a
+new key. To a member with the share permission, a card Someone Left This Vault ("Give it a new key so they can't read
+anything added next.") with Renew Key, which calls `client.folderRotate({ folderId })` with a spinner on the button,
+then says "The vault has a new key.", hides the card and calls `onRotated` (load the vaults again, so the writes
+open); a refusal says why (`explainCredentialError`) and keeps the card. To any other member (an invitation too),
+Waiting for a New Key ("Someone left this vault. You can read it, and you can add to it again once a member who shares
+it renews its key."), with nothing to press; keep that vault's writes (Add Item, Edit, Delete, Rename, member changes)
+disabled while `vault.rotation` holds. A vault with its key shows nothing.
+
+```tsx
+<VaultRotationNotice locale="en" client={client} vault={vault} onRotated={() => void session.refresh()} />
+```
 
 ### `lock-setting`: `LockSetting`
 

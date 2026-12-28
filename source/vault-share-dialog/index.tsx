@@ -13,6 +13,7 @@ import { StatusBadge } from "@sharadox/interface-web-library/status-badge";
 import { TextField } from "@sharadox/interface-web-library/text-field";
 import { useToast } from "@sharadox/interface-web-library/toast";
 import { CREDENTIAL_WORDS, explainCredentialError, say } from "@sharadox/credential-web-library/credential-words";
+import { VaultRotationNotice } from "@sharadox/credential-web-library/vault-rotation-notice";
 import styles from "./index.module.scss";
 import type { FolderPermission } from "@sharadox/end-to-end-encryption-web-library/folder-api/type";
 import type { Member } from "@sharadox/end-to-end-encryption-web-library/folder-client/type";
@@ -31,7 +32,8 @@ const NONE: FolderPermission = { write: false, delete: false, share: false };
  * until found), each with their fingerprint,
  * kind, Owner or Invited, permissions that change at once (and go back when refused) and Remove, which warns that the
  * vault's key changes. For an invitation (`vault.invitation`), its members to compare and Accept. Without the share
- * permission, the list is read-only.
+ * permission, the list is read-only. A vault someone left (`vault.rotation`) shows `VaultRotationNotice` first, its
+ * member changes closed until Renew Key gives it its new key.
  *
  * @example
  * <VaultShareDialog locale="en" client={client} resolveAccount={readPublicKey} vault={vault} open={sharing}
@@ -61,7 +63,9 @@ export function VaultShareDialog({
   const [removing, setRemoving] = useState<string | null>(null);
   // Account members' handles by account id, each looked up once (none found: shown by id).
   const [handles, setHandles] = useState<Record<string, string>>({});
-  const canShare = vault.permission.share && !vault.rotation && !vault.invitation;
+  // The vault as given when its new key was made here (`VaultRotationNotice`): its member changes open at once.
+  const [renewed, setRenewed] = useState<typeof vault | null>(null);
+  const canShare = vault.permission.share && (!vault.rotation || renewed === vault) && !vault.invitation;
 
   /** The members, the former ones left out. */
   const read = useCallback(
@@ -277,6 +281,15 @@ export function VaultShareDialog({
           </>
         ) : (
           <>
+            <VaultRotationNotice
+              locale={locale}
+              client={client}
+              vault={vault}
+              onRotated={() => {
+                setRenewed(vault);
+                onChanged?.();
+              }}
+            />
             {canShare ? (
               <Section title={text(words.add)} description={text(words.addDescription)} level={3}>
                 <form
@@ -360,7 +373,7 @@ export function VaultShareDialog({
                 </form>
               </Section>
             ) : (
-              <p className={styles.note}>{text(words.noShare)}</p>
+              !vault.permission.share && <p className={styles.note}>{text(words.noShare)}</p>
             )}
             {memberList}
           </>

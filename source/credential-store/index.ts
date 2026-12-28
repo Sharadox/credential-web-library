@@ -70,7 +70,9 @@ const metadataOf = ({ name, color, description }: Omit<VaultMetadata, "version">
  * vaults are folders, items are folder items holding a credential item's JSON, everything end-to-end encrypted,
  * signed and checked by the client, so a server that changes a ciphertext or a key wrap is refused (the call
  * rejects). Content that decrypts but isn't a valid vault or item comes back as a refusal instead of failing the
- * whole list. Items are checked (`parseCredentialItem`, sizes included) before anything is sent. Platform-neutral:
+ * whole list. Items are checked (`parseCredentialItem`, sizes included) before anything is sent. A create, write or
+ * move into a vault waiting for its next key (`rotation`: a member left) is refused by the server with a
+ * `FolderApiError` whose reason is `rotation` (409), until a member who may share gives it one (`client.folderRotate`). Platform-neutral:
  * the same store runs in a browser, an extension, a phone app or an agent.
  *
  * @example
@@ -118,8 +120,10 @@ export function createCredentialStore({
     return parsed.value;
   };
 
-  const itemCreate: CredentialStore["itemCreate"] = async ({ vaultId, item }) =>
-    client.itemCreate({ folderId: vaultId, content: checked(item) });
+  const itemCreate: CredentialStore["itemCreate"] = async ({ vaultId, item }) => {
+    const content = checked(item);
+    return client.itemCreate({ folderId: vaultId, content });
+  };
 
   return {
     vaultList,
@@ -153,7 +157,8 @@ export function createCredentialStore({
           PASSWORD_HISTORY_LIMIT,
         );
       }
-      await client.itemWrite({ itemId, content: checked(next) });
+      const content = checked(next);
+      await client.itemWrite({ itemId, content });
       return next;
     },
     itemMove: ({ itemId, vaultId }) => client.itemMove({ itemId, folderId: vaultId }),

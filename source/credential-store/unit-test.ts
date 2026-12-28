@@ -293,3 +293,47 @@ test("uses the current time and pages of 100 by default", async () => {
   const written = await store.itemWrite({ itemId, item });
   expect(Date.parse(written.updatedAt)).toBeGreaterThan(Date.parse("2026-01-01T00:00:00.000Z"));
 });
+
+test("a vault waiting for a new key refuses writes as `rotation`, and takes them again once renewed", async () => {
+  const { server, owner, friend, clientOf, storeOf } = await setUp();
+  const store = storeOf(owner);
+  const vaultId = await store.vaultCreate({ name: "Family" });
+  const other = await store.vaultCreate({ name: "Other" });
+  const itemId = await store.itemCreate({ vaultId, item: login() });
+  const elsewhere = await store.itemCreate({ vaultId: other, item: login() });
+  await clientOf(owner).memberAdd({ folderId: vaultId, identifier: "friend", permission: WRITE });
+  await clientOf(friend).memberAccept({ folderId: vaultId });
+  server.deleteMember("friend");
+  expect((await store.vaultList()).vaults.find((vault) => vault.id === vaultId)?.rotation).toBe(true);
+
+  const rotation = expect.objectContaining({ status: 409, reason: "rotation" });
+  await expect(store.itemCreate({ vaultId, item: login() })).rejects.toThrow(FolderApiError);
+  await expect(store.itemCreate({ vaultId, item: login() })).rejects.toEqual(rotation);
+  await expect(store.itemWrite({ itemId, item: login() })).rejects.toEqual(rotation);
+  await expect(store.itemMove({ itemId: elsewhere, vaultId })).rejects.toEqual(rotation);
+
+  await clientOf(owner).folderRotate({ folderId: vaultId });
+  expect((await store.vaultList()).vaults.find((vault) => vault.id === vaultId)?.rotation).toBe(false);
+  await store.itemCreate({ vaultId, item: login() });
+  expect((await store.itemList({ vaultId })).items).toHaveLength(2);
+});
+
+test("a conflict stays what the server said, without reading the vault list (the server answers `rotation` itself)", async () => {
+  const { owner, clientOf } = await setUp();
+  const client = clientOf(owner);
+  const conflict = new FolderApiError(409, "conflict");
+  let listed = 0;
+  const failing = createCredentialStore({
+    client: {
+      ...client,
+      itemCreate: async () => Promise.reject(conflict),
+      folderList: async () => {
+        listed += 1;
+        return client.folderList();
+      },
+    },
+    now: () => NOW,
+  });
+  await expect(failing.itemCreate({ vaultId: "any", item: login() })).rejects.toBe(conflict);
+  expect(listed).toBe(0);
+});

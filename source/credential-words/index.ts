@@ -470,6 +470,22 @@ export const CREDENTIAL_WORDS = {
       pt: "Só os membros que podem partilhar adicionam ou alteram membros.",
     },
   },
+  /** A vault someone left (`vault.rotation`), until a member who shares it gives it its new key. */
+  rotation: {
+    title: { en: "Someone Left This Vault", pt: "Alguém Saiu Deste Cofre" },
+    description: {
+      en: "Give it a new key so they can't read anything added next.",
+      pt: "Dê-lhe uma nova chave para que não leia nada do que for adicionado a seguir.",
+    },
+    renew: { en: "Renew Key", pt: "Renovar Chave" },
+    renewing: { en: "Renewing…", pt: "A renovar…" },
+    renewed: { en: "The vault has a new key.", pt: "O cofre tem uma nova chave." },
+    waitingTitle: { en: "Waiting for a New Key", pt: "À Espera de uma Nova Chave" },
+    waitingDescription: {
+      en: "Someone left this vault. You can read it, and you can add to it again once a member who shares it renews its key.",
+      pt: "Alguém saiu deste cofre. Pode lê-lo, e poderá voltar a adicionar quando um membro que o partilha renovar a sua chave.",
+    },
+  },
   lock: {
     title: { en: "Locking", pt: "Bloqueio" },
     description: {
@@ -489,6 +505,7 @@ export const CREDENTIAL_WORDS = {
       en: "Someone changed this at the same time. Reload and try again.",
       pt: "Alguém alterou isto ao mesmo tempo. Recarregue e tente novamente.",
     },
+    rotation: { en: "This vault needs a new key first.", pt: "Este cofre precisa primeiro de uma nova chave." },
     unauthorized: { en: "Sign in again to go on.", pt: "Inicie sessão de novo para continuar." },
     "rate-limited": {
       en: "Too many lookups. Wait a minute, then try again.",
@@ -517,6 +534,25 @@ export const CREDENTIAL_WORDS = {
       pt: "Este tipo de ficheiro não pode ser importado daqui.",
     },
   },
+  /** Why the account system refused a folder API call (403 `forbidden` with its `refusal`). */
+  refusal: {
+    prohibition: {
+      en: "Your account can't make changes right now. You can still read and export your items.",
+      pt: "A sua conta não pode fazer alterações de momento. Continua a poder ler e exportar os seus itens.",
+    },
+    authorization: {
+      en: "This Access isn't allowed to do that.",
+      pt: "Este Acesso não tem permissão para fazer isso.",
+    },
+    authentication: {
+      en: "Confirm it's you: sign in again, then try again.",
+      pt: "Confirme que é você: inicie sessão de novo e tente outra vez.",
+    },
+    closed: {
+      en: "Sharadox Credentials isn't open to your account yet.",
+      pt: "O Sharadox Credentials ainda não está aberto à sua conta.",
+    },
+  },
 } as const;
 
 /**
@@ -530,19 +566,24 @@ export function say(words: Words, locale: CredentialLocale, values: Record<strin
 }
 
 /**
- * What went wrong, in plain words: any error with a `reason` the words know (the folder API's, an item's, an
- * importer's), else a general "please try again". The error's own message is never shown: it may hold details.
+ * What went wrong, in plain words: why the account system refused (the folder API's 403 with its `refusal`:
+ * `prohibition`, `authorization`, `authentication`, `closed`), else any error with a `reason` the words know (the
+ * folder API's, an item's, an importer's), else a general "please try again". The error's own message is never shown:
+ * it may hold details.
  *
  * @example
  * notify(explainCredentialError(error, locale), "error");
  */
 export function explainCredentialError(error: unknown, locale: CredentialLocale): string {
-  const reason =
-    typeof error === "object" && error !== null && "reason" in error ? (error as { reason: unknown }).reason : null;
-  const words: Record<string, Words> = CREDENTIAL_WORDS.error;
-  return typeof reason === "string" && Object.hasOwn(words, reason)
-    ? say(words[reason]!, locale)
-    : say(CREDENTIAL_WORDS.common.failed, locale);
+  const field = (name: string) =>
+    typeof error === "object" && error !== null && name in error ? (error as Record<string, unknown>)[name] : null;
+  const known = (words: Record<string, Words>, key: unknown) =>
+    typeof key === "string" && Object.hasOwn(words, key) ? words[key] : undefined;
+  const words =
+    known(CREDENTIAL_WORDS.refusal, field("refusal")) ??
+    known(CREDENTIAL_WORDS.error, field("reason")) ??
+    CREDENTIAL_WORDS.common.failed;
+  return say(words, locale);
 }
 
 /**

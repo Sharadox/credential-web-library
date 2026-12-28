@@ -5,8 +5,14 @@ import type { CredentialLocale } from "@sharadox/credential-web-library/credenti
 /** What `VaultShareDialog` takes. */
 export type VaultShareDialogProperties = {
   locale: CredentialLocale;
-  /** The folder client the store runs on (`memberList`, `memberAdd`, `memberSet`, `memberRemove`, `memberAccept`). */
-  client: Pick<FolderClient, "memberList" | "memberAdd" | "memberSet" | "memberRemove" | "memberAccept">;
+  /**
+   * The folder client the store runs on (`memberList`, `memberAdd`, `memberSet`, `memberRemove`, `memberAccept`, and
+   * `folderRotate` for a vault someone left).
+   */
+  client: Pick<
+    FolderClient,
+    "memberList" | "memberAdd" | "memberSet" | "memberRemove" | "memberAccept" | "folderRotate"
+  >;
   /**
    * Finds the account a typed Identifier names (the account library's public key read): its account id, which the
    * folder knows it by, so a renamed Identifier never breaks a member, and its fingerprint to compare before adding.

@@ -103,7 +103,8 @@ const valuesOf = (item: CredentialItem, locale: CredentialLocale): Shown[] => {
  * Move, Delete, Restore — each with its own dialog; then its tabs: Details (every value read-only, each with its
  * compact badge and a copy button that clears the clipboard after; passwords, card numbers, security codes, PINs and
  * hidden fields masked, and out of the page, until Show; addresses opening in a new tab; the one-time password's
- * live code), Password History, Attachments (each downloadable) and Passkeys, when there are any. Changes show at
+ * live code), Password History, Attachments (each downloadable) and Passkeys, when there are any. In a vault someone
+ * left (`rotation`), nothing changes until its new key: no Edit, Move, Delete or Restore. Changes show at
  * once and go back, with a notification, if the store refuses them.
  *
  * @example
@@ -150,6 +151,8 @@ export function ItemPanel({
   const vault = vaults.find((entry) => entry.id === stored.vaultId);
   const writable = vault?.permission.write === true && !vault.rotation;
   const deletable = writable && vault?.permission.delete === true;
+  // A vault someone left takes no change until its new key (`VaultRotationNotice`): Restore waits too.
+  const restorable = !vault?.rotation;
   const destinations = vaults.filter(
     (entry) => entry.id !== stored.vaultId && entry.permission.write && !entry.invitation && !entry.rotation,
   );
@@ -183,7 +186,9 @@ export function ItemPanel({
     void change({ ...stored, deleted: false }, () => store.itemRestore({ itemId: stored.id }), text(words.restored));
 
   const moreItems: ActionMenuItem[] = stored.deleted
-    ? [{ key: "restore", label: text(words.restore), icon: "refresh", onSelect: () => setDialog("restore") }]
+    ? restorable
+      ? [{ key: "restore", label: text(words.restore), icon: "refresh", onSelect: () => setDialog("restore") }]
+      : []
     : writable
       ? [
           { key: "move", label: text(words.move), icon: "arrow-end", onSelect: () => setDialog("move") },
@@ -331,18 +336,18 @@ export function ItemPanel({
         }
         back={back && { href: back.href, label: back.label ?? text(words.back) }}
         actions={
-          stored.deleted ? (
-            <Button type="button" look="primary" icon="refresh" onClick={() => setDialog("restore")}>
-              {text(words.restore)}
-            </Button>
-          ) : (
-            onEdit &&
-            writable && (
-              <Button type="button" look="primary" icon="pencil" onClick={onEdit}>
-                {text(CREDENTIAL_WORDS.common.edit)}
-              </Button>
-            )
-          )
+          stored.deleted
+            ? restorable && (
+                <Button type="button" look="primary" icon="refresh" onClick={() => setDialog("restore")}>
+                  {text(words.restore)}
+                </Button>
+              )
+            : onEdit &&
+              writable && (
+                <Button type="button" look="primary" icon="pencil" onClick={onEdit}>
+                  {text(CREDENTIAL_WORDS.common.edit)}
+                </Button>
+              )
         }
         more={moreItems.length > 0 ? { label: text(words.more), items: moreItems } : undefined}
         tabsLabel={text(words.tabs, { name: content.name })}

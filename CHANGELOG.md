@@ -2,6 +2,14 @@
 
 What changed in each version of `@sharadox/credential-web-library`, newest first.
 
+## 0.6.0
+
+VaultRotationNotice asks for a vault's new key after a member leaves: Renew Key (folderRotate) for members who share it, Waiting for a New Key for the others. Writes to such a vault are refused by the folder API with the reason `rotation`, which says "This vault needs a new key first."; ItemPanel and VaultShareDialog keep its changes closed until then. VaultShareDialog's client now needs folderRotate. Needs @sharadox/end-to-end-encryption-web-library 0.5.1, whose server answers `rotation` itself.
+
+## 0.5.0
+
+explainCredentialError reads the account system's refusal on a folder API 403 (end-to-end-encryption 0.4's FolderApiError.refusal) and says why: prohibition (no changes for now; reading and exporting still work), authorization (this Access isn't allowed), authentication (sign in again, then retry), closed (not open to the account yet), in CREDENTIAL_WORDS.refusal; without one, the words are as before. Pins end-to-end-encryption 0.4.0-may-enforce.24.
+
 ## 0.4.2
 
 Check for Leaks never crashes: hashing that throws (no WebCrypto, a refused digest), a fetch that throws (a Content Security Policy block, offline) and an unreadable body all give { failed: true }, and PasswordBreachButton turns a check that throws or rejects into Couldn't check, always clearing its spinner.
