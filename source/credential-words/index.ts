@@ -517,6 +517,25 @@ export const CREDENTIAL_WORDS = {
       pt: "Este tipo de ficheiro não pode ser importado daqui.",
     },
   },
+  /** Why the account system refused a folder API call (403 `forbidden` with its `refusal`). */
+  refusal: {
+    prohibition: {
+      en: "Your account can't make changes right now. You can still read and export your items.",
+      pt: "A sua conta não pode fazer alterações de momento. Continua a poder ler e exportar os seus itens.",
+    },
+    authorization: {
+      en: "This Access isn't allowed to do that.",
+      pt: "Este Acesso não tem permissão para fazer isso.",
+    },
+    authentication: {
+      en: "Confirm it's you: sign in again, then try again.",
+      pt: "Confirme que é você: inicie sessão de novo e tente outra vez.",
+    },
+    closed: {
+      en: "Sharadox Credentials isn't open to your account yet.",
+      pt: "O Sharadox Credentials ainda não está aberto à sua conta.",
+    },
+  },
 } as const;
 
 /**
@@ -530,19 +549,24 @@ export function say(words: Words, locale: CredentialLocale, values: Record<strin
 }
 
 /**
- * What went wrong, in plain words: any error with a `reason` the words know (the folder API's, an item's, an
- * importer's), else a general "please try again". The error's own message is never shown: it may hold details.
+ * What went wrong, in plain words: why the account system refused (the folder API's 403 with its `refusal`:
+ * `prohibition`, `authorization`, `authentication`, `closed`), else any error with a `reason` the words know (the
+ * folder API's, an item's, an importer's), else a general "please try again". The error's own message is never shown:
+ * it may hold details.
  *
  * @example
  * notify(explainCredentialError(error, locale), "error");
  */
 export function explainCredentialError(error: unknown, locale: CredentialLocale): string {
-  const reason =
-    typeof error === "object" && error !== null && "reason" in error ? (error as { reason: unknown }).reason : null;
-  const words: Record<string, Words> = CREDENTIAL_WORDS.error;
-  return typeof reason === "string" && Object.hasOwn(words, reason)
-    ? say(words[reason]!, locale)
-    : say(CREDENTIAL_WORDS.common.failed, locale);
+  const field = (name: string) =>
+    typeof error === "object" && error !== null && name in error ? (error as Record<string, unknown>)[name] : null;
+  const known = (words: Record<string, Words>, key: unknown) =>
+    typeof key === "string" && Object.hasOwn(words, key) ? words[key] : undefined;
+  const words =
+    known(CREDENTIAL_WORDS.refusal, field("refusal")) ??
+    known(CREDENTIAL_WORDS.error, field("reason")) ??
+    CREDENTIAL_WORDS.common.failed;
+  return say(words, locale);
 }
 
 /**
