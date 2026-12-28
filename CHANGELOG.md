@@ -4,7 +4,7 @@ What changed in each version of `@sharadox/credential-web-library`, newest first
 
 ## 0.6.0
 
-VaultRotationNotice asks for a vault's new key after a member leaves: Renew Key (folderRotate) for members who share it, Waiting for a New Key for the others. The store refuses writes to such a vault with the reason `rotation` ("This vault needs a new key first."); ItemPanel and VaultShareDialog keep its changes closed until then. VaultShareDialog's client now needs folderRotate. Needs @sharadox/end-to-end-encryption-web-library 0.5.0.
+VaultRotationNotice asks for a vault's new key after a member leaves: Renew Key (folderRotate) for members who share it, Waiting for a New Key for the others. Writes to such a vault are refused by the folder API with the reason `rotation`, which says "This vault needs a new key first."; ItemPanel and VaultShareDialog keep its changes closed until then. VaultShareDialog's client now needs folderRotate. Needs @sharadox/end-to-end-encryption-web-library 0.5.1, whose server answers `rotation` itself.
 
 ## 0.5.0
 

@@ -192,7 +192,7 @@ item, deleted }`); `itemRead({ itemId })` (throws a `CredentialItemError` for in
   `createdAt`, sets `updatedAt`, and when a login's password changes puts the old one first in `passwordHistory`
   (at most `PASSWORD_HISTORY_LIMIT`, 20).
 - `itemMove({ itemId, vaultId })`, `itemDelete({ itemId })` (to the trash), `itemRestore({ itemId })`.
-- A create, write or move into a vault waiting for its new key is refused with a `FolderApiError` whose `reason` is
+- A create, write or move into a vault waiting for its new key is refused by the folder API with a `FolderApiError` whose `reason` is
   `rotation` (status 409), "This vault needs a new key first.", until a member who may share calls the folder
   client's `folderRotate({ folderId })` (`VaultRotationNotice` does).
 - `importInto({ result, vaultIds?, onProgress? }): Promise<{ created, vaults: { name, id }[] }>`: each imported vault
@@ -249,7 +249,7 @@ interface pieces' own transitions.
 - `explainCredentialError(error, locale)`: first the account system's `refusal` on a folder API 403
   (end-to-end-encryption's `FolderApiError`: `prohibition`, `authorization`, `authentication`, `closed`, each its own
   words in `CREDENTIAL_WORDS.refusal`), else a known `reason` (the folder API's `forbidden`, `not-found`, `conflict`,
-  `unauthorized`; the store's `rotation`; an item's `attachment-too-large`, `item-too-large`, `invalid`, `unsupported-version`; an importer's
+  `unauthorized`, `rotation`; an item's `attachment-too-large`, `item-too-large`, `invalid`, `unsupported-version`; an importer's
   `encrypted-export`, `malformed`, `unsupported-format`) in words, anything else as "Something went wrong"; never the
   error's own message.
 - `CREDENTIAL_WORDS.rotation`: `VaultRotationNotice`'s words (`title`, `description`, `renew`, `renewing`,
