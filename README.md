@@ -176,7 +176,10 @@ text, so the caller translates it. Attachments aren't imported from any source.
 encrypted metadata is `{ version: 1, name, color?, description? }` (`VAULT_METADATA_VERSION`); items are folder items
 holding a credential item. Everything is encrypted, signed and checked by the client: a ciphertext the server swapped
 or a key wrap it forged is refused (the call rejects). Content that decrypts but isn't valid comes back in `refused`
-(`{ id, reason }`) instead of failing the list. Items are checked, sizes included, before anything is sent.
+(`{ id, reason }`) instead of failing the list, and so does an item that fails its check (reason `unverified`: signed
+by no member's key, or a ciphertext that doesn't open; show it with `ItemUnverifiedNotice`, never its content). An item
+a member wrote before their account was deleted still opens: their public keys stay with the vault as an anonymous
+former member. Items are checked, sizes included, before anything is sent.
 
 - `vaultList(): Promise<{ vaults: Vault[], refused }>`; `Vault` is `{ id, name, color, description, permission,
 owner, default, invitation, rotation }` (`default`: the account's one default vault, its Personal vault;
@@ -187,7 +190,7 @@ owner, default, invitation, rotation }` (`default`: the account's one default va
   vault only named like it doesn't count); `vaultRename({ vaultId, name,
 color?, description? })`; `vaultDelete({ vaultId })`.
 - `itemList({ vaultId }): Promise<{ items: StoredItem[], refused }>` (every page; `StoredItem` is `{ id, vaultId,
-item, deleted }`); `itemRead({ itemId })` (throws a `CredentialItemError` for invalid content).
+item, deleted }`); `itemRead({ itemId })` (throws a `CredentialItemError` for invalid content, or `unverified`).
 - `itemCreate({ vaultId, item }): Promise<string>`; `itemWrite({ itemId, item }): Promise<CredentialItem>` keeps
   `createdAt`, sets `updatedAt`, and when a login's password changes puts the old one first in `passwordHistory`
   (at most `PASSWORD_HISTORY_LIMIT`, 20).
@@ -428,6 +431,20 @@ disabled while `vault.rotation` holds. A vault with its key shows nothing.
 
 ```tsx
 <VaultRotationNotice locale="en" client={client} vault={vault} onRotated={() => void session.refresh()} />
+```
+
+### `item-unverified-notice`: `ItemUnverifiedNotice`
+
+```ts
+{ locale, count: number }
+```
+
+The card for a vault's items that failed their check (the store's `refused` entries with reason `unverified`): "1 Item
+Can't Be Verified" or "N Items Can't Be Verified", saying they were changed or signed by someone who isn't a member and
+that everything else in the vault is shown; never anything about the items. Nothing shows for 0.
+
+```tsx
+<ItemUnverifiedNotice locale="en" count={listed.refused.filter(({ reason }) => reason === "unverified").length} />
 ```
 
 ### `lock-setting`: `LockSetting`

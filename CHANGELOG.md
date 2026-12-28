@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/credential-web-library`, newest first.
 
+## 0.7.0
+
+An item that fails its check never closes its vault: the store lists it in refused with the reason unverified (itemRead throws it), shown by the new ItemUnverifiedNotice as "N Items Can't Be Verified". Items of a member whose account was deleted still open (end-to-end-encryption-web-library 0.6); anonymous former members stay out of the share dialog.
+
 ## 0.6.0
 
 VaultRotationNotice asks for a vault's new key after a member leaves: Renew Key (folderRotate) for members who share it, Waiting for a New Key for the others. Writes to such a vault are refused by the folder API with the reason `rotation`, which says "This vault needs a new key first."; ItemPanel and VaultShareDialog keep its changes closed until then. VaultShareDialog's client now needs folderRotate. Needs @sharadox/end-to-end-encryption-web-library 0.5.1, whose server answers `rotation` itself.

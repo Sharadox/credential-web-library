@@ -1,8 +1,9 @@
-import type { CredentialItemRefusalReason } from "@sharadox/credential-web-library/credential-item/type";
+import type { CredentialReadRefusalReason } from "@sharadox/credential-web-library/credential-item/type";
 
 /**
- * Thrown by `createCredentialItem` and the credential store for an item they refuse to write: its `reason` is a
- * kebab-case key for the interface to translate (`attachment-too-large`, `item-too-large`, `invalid`…).
+ * Thrown by `createCredentialItem` and the credential store for an item they refuse to write or read: its `reason` is
+ * a kebab-case key for the interface to translate (`attachment-too-large`, `item-too-large`, `invalid`, or
+ * `unverified` for a stored item that failed its check…).
  *
  * @example
  * try {
@@ -12,9 +13,9 @@ import type { CredentialItemRefusalReason } from "@sharadox/credential-web-libra
  * }
  */
 export class CredentialItemError extends Error {
-  readonly reason: CredentialItemRefusalReason;
+  readonly reason: CredentialReadRefusalReason;
 
-  constructor(reason: CredentialItemRefusalReason) {
+  constructor(reason: CredentialReadRefusalReason) {
     super(`credential item refused: ${reason}`);
     this.name = "CredentialItemError";
     this.reason = reason;

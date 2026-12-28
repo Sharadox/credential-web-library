@@ -23,6 +23,8 @@ import type { VaultShareDialogProperties } from "@sharadox/credential-web-librar
 const PERMISSIONS = ["write", "delete", "share"] as const;
 const NONE: FolderPermission = { write: false, delete: false, share: false };
 
+/** A member with an Identifier (every member but a former, anonymous one). */
+type Named = Member & { identifier: string };
 /**
  * Shares a vault: Add a Member by Identifier with the permissions chosen (write, delete, share), saying with the
  * End-to-End Encrypted badge that they'll read everything in it. An account's Identifier is found with
@@ -52,7 +54,7 @@ export function VaultShareDialog({
   const { notify } = useToast();
   const words = CREDENTIAL_WORDS.share;
   const text = (phrase: Words, values?: Record<string, string | number>) => say(phrase, locale, values);
-  const [members, setMembers] = useState<Member[] | undefined>(undefined);
+  const [members, setMembers] = useState<Named[] | undefined>(undefined);
   const [identifier, setIdentifier] = useState("");
   const [identifierError, setIdentifierError] = useState<string | null>(null);
   const [agent, setAgent] = useState(false);
@@ -69,7 +71,11 @@ export function VaultShareDialog({
 
   /** The members, the former ones left out. */
   const read = useCallback(
-    async () => (await client.memberList({ folderId: vault.id })).filter((member) => !member.former),
+    async () =>
+      // A member whose account was deleted (`anonymous`) is always a former one: its keys stay, with no name.
+      (await client.memberList({ folderId: vault.id })).filter(
+        (member): member is Named => !member.former && member.identifier !== null,
+      ),
     [client, vault.id],
   );
   /** Reads the members, saying why when it can't (an invitation's may not be readable yet). */
@@ -112,7 +118,7 @@ export function VaultShareDialog({
     }
   }, [members, resolveHandle]);
   /** What a member is shown as: an account's handle once known, else its id. */
-  const nameOf = (member: Member) =>
+  const nameOf = (member: Named) =>
     (member.kind === "account" ? handles[member.identifier] : undefined) ?? member.identifier;
 
   /** Adds the member: an agent by its Access id at once, an account only once its fingerprint was shown. */
@@ -161,7 +167,7 @@ export function VaultShareDialog({
       setAdding(false);
     }
   };
-  const change = async (member: Member, next: FolderPermission) => {
+  const change = async (member: Named, next: FolderPermission) => {
     const swap = (value: FolderPermission) =>
       setMembers((current) =>
         current?.map((entry) => (entry.id === member.id ? { ...entry, permission: value } : entry)),
@@ -175,7 +181,7 @@ export function VaultShareDialog({
       notify(explainCredentialError(refused, locale), "error");
     }
   };
-  const remove = async (member: Member) => {
+  const remove = async (member: Named) => {
     setRemoving(null);
     setMembers((current) => current?.filter((entry) => entry.id !== member.id));
     try {
