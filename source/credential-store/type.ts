@@ -3,7 +3,7 @@ import type { FolderPermission } from "@sharadox/end-to-end-encryption-web-libra
 import type { ImportedVault, ImportResult } from "@sharadox/credential-web-library/credential-import/type";
 import type {
   CredentialItem,
-  CredentialItemRefusalReason,
+  CredentialReadRefusalReason,
 } from "@sharadox/credential-web-library/credential-item/type";
 
 /** A vault's metadata, end-to-end encrypted as its folder's metadata. */
@@ -26,7 +26,7 @@ export type Vault = {
 };
 
 /** A vault or item whose decrypted content isn't valid, with why. */
-export type StoreRefusal = { id: string; reason: CredentialItemRefusalReason };
+export type StoreRefusal = { id: string; reason: CredentialReadRefusalReason };
 
 /** An item as the store keeps it. */
 export type StoredItem = { id: string; vaultId: string; item: CredentialItem; deleted: boolean };
