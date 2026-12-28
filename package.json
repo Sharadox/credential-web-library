@@ -74,7 +74,7 @@
   },
   "dependencies": {
     "@scure/bip39": "^2.5.0",
-    "@sharadox/end-to-end-encryption-web-library": "0.6.0-development.39",
+    "@sharadox/end-to-end-encryption-web-library": "^0.6.0",
     "@sharadox/icon-web-library": "^0.10.0",
     "@sharadox/interface-web-library": "^0.7.4",
     "@sharadox/web-library": "^0.14.0",
