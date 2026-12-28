@@ -101,3 +101,14 @@ test("vaults are called vaults (cofres), as on every screen: no phrase says fold
     pt: "Lugares seguros para os seus itens. Cada cofre é encriptado de ponta a ponta e pode ser partilhado à parte.",
   });
 });
+
+test("a write to a vault waiting for its new key says to give it one first, in both languages", () => {
+  expect(explainCredentialError(new FolderApiError(409, "rotation"), "en")).toBe("This vault needs a new key first.");
+  expect(explainCredentialError(new FolderApiError(409, "rotation"), "pt")).toBe(
+    "Este cofre precisa primeiro de uma nova chave.",
+  );
+  // Any other conflict keeps its own words.
+  expect(explainCredentialError(new FolderApiError(409, "conflict"), "en")).toBe(
+    "Someone changed this at the same time. Reload and try again.",
+  );
+});
