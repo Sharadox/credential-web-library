@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/credential-web-library`, newest first.
 
+## 0.7.1
+
+Documentation from its JSDoc: documentation.json, llms.txt and a short README, written by documentation-generate; a shorter agent guide.
+
 ## 0.7.0
 
 An item that fails its check never closes its vault: the store lists it in refused with the reason unverified (itemRead throws it), shown by the new ItemUnverifiedNotice as "N Items Can't Be Verified". Items of a member whose account was deleted still open (end-to-end-encryption-web-library 0.6); anonymous former members stay out of the share dialog.
