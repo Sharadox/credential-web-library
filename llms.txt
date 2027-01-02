@@ -1,15 +1,764 @@
-# credential-web-library
+# @sharadox/credential-web-library
 
-> The core and interface pieces of Sharadox Credentials, an end-to-end encrypted password manager: credential items (logins with one-time passwords and passkeys, notes, cards, identities), one-time password codes, password and passphrase generation, importers (Google Passwords/Chrome CSV, Proton Pass zip/JSON/CSV, Bitwarden JSON), exporters (Bitwarden JSON, Google CSV) and a store of vaults and items over @sharadox/end-to-end-encryption-web-library's folder client (0.3; vaultEnsure makes the account's one default folder, Vault.default, never a second one: default-exists falls back to the listed default).
+> Password manager core for web, extension and mobile clients: end-to-end encrypted credential items (logins with one-time passwords, notes, cards, identities, passkeys), importers and exporters, a password generator, and its interface pieces.
 
-This file describes the repository itself, for language models and agents.
+Full documentation: https://sharadox.com/en/documentation/credential-web-library
 
-- Repository: https://github.com/Sharadox/credential-web-library (Sharadox organization; main branch `index`, work on `<feature>.development` → `development` → `index`)
-- Agents: AGENTS.md (purpose, layout, commands, rules, how its specialist agent works); the workspace guide is https://github.com/Sharadox/sharadox-tool/blob/index/AGENTS.md
-- Commands: pnpm install, pnpm test:unit, pnpm test:end-to-end (Playwright on the pieces' fixtures), pnpm build, pnpm lint, pnpm type-check, pnpm verify
-- License: Sharadox Open Source License (Licença de Código Aberto Sharadox) 0.3.0; LICENSE.md links the binding Portuguese text (source/license/portuguese.md) and the English translation (source/license/english.md)
-- Modules (import `@sharadox/credential-web-library/<module>`): credential-item (createCredentialItem, parseCredentialItem, size limits), credential-item-error, one-time-password (parseOneTimePassword, buildOneTimePasswordUri, generateOneTimePassword, generateCounterOneTimePassword, oneTimePasswordSecondsRemaining), one-time-password-error, base-32, random-index, password-generate, passphrase-generate, password-strength, password-breach-check (checkPasswordBreach: Have I Been Pwned by k-anonymity, only the SHA-1's first 5 characters sent, a failure never reads as safe; PWNED_PASSWORDS_ORIGIN for connect-src), csv-parse, csv-write, credential-import (ImportResult and importer helpers), import-error, google-password-import, proton-pass-import, bitwarden-import, bitwarden-card-brand, bitwarden-export, google-password-export, credential-store (createCredentialStore), item-search, url-match, clipboard-clear, inactivity-lock
-- Platform-neutral core: no window, document, navigator, IndexedDB or localStorage in the modules above; clipboard, timers and WebCrypto are passed in; nothing logs plaintext; the only network request in the modules is checkPasswordBreach, made only when the person asks
-- Interface pieces (React, client components, built from @sharadox/interface-web-library and @sharadox/icon-web-library, reusable by an extension popup): credential-words (CREDENTIAL_WORDS en/pt, say, explainCredentialError, explainImportSkip, itemCountText, sizeText, dateText), vault-menu (VaultMenu), item-table (ItemTable), item-panel (ItemPanel), item-field (ItemField), item-form (ItemForm), one-time-password-code (OneTimePasswordCode), password-breach-button (PasswordBreachButton: Check for Leaks, only when pressed), password-generator (PasswordGenerator, works alone with no store), import-panel (ImportPanel), export-panel (ExportPanel), vault-share-dialog (VaultShareDialog: the person types an Identifier, `resolveAccount` turns it into the account id the folder knows it by plus the fingerprint to compare first; agents by Access id; `resolveHandle` shows account members by handle, looked up by account id; a vault someone left shows the rotation notice and no member changes until its new key), vault-rotation-notice (VaultRotationNotice: a vault whose `rotation` is pending, a member's account or Access deleted; a member who shares it gets Renew Key, which calls the folder client's `folderRotate`, others Waiting for a New Key; writes to it are refused with the reason `rotation` until then), item-unverified-notice (ItemUnverifiedNotice: "N Items Can't Be Verified" for the store's refused entries with reason `unverified`, items that failed their check, never their content; such an item never closes its vault), lock-setting (LockSetting, LOCK_AFTER_MINUTES, CLIPBOARD_CLEAR_SECONDS, DEFAULT_LOCK_SETTING), copy-clear-button (CopyClearButton), use-clipboard-copy (useClipboardCopy), use-inactivity-lock (useInactivityLock), item-kind (ITEM_KIND_ICON, itemSummary), file-download (downloadFile); every piece takes `locale` ("en" | "pt"), reads data from props, writes through the CredentialStore (or the FolderClient for sharing) passed in, and needs a ToastProvider above it for its notifications
-- Refusal reasons and skip reasons are kebab-case keys for the interface to translate; vault names passed in by the caller are display texts
-- Full API and the import formats' mappings: README.md
+The core of Sharadox Credentials, a privacy-first, end-to-end encrypted password manager, for web, extension and
+mobile clients: the credential item model (logins with one-time passwords and passkeys, notes, cards, identities),
+one-time password codes, a password and passphrase generator, importers (Google Passwords and Chrome, Proton Pass,
+Bitwarden) and exporters (Bitwarden, Google Passwords), and a store of vaults and items over the end-to-end encrypted
+folder client of [`@sharadox/end-to-end-encryption-web-library`](https://github.com/Sharadox/end-to-end-encryption-web-library).
+
+Every core module is platform-neutral (the interface pieces below are React, for browsers): none touches `window`, `document`, `navigator`, IndexedDB or `localStorage`, so the
+same code runs in a browser, a Chromium extension, a phone app, a server or an AI agent. Platform things (the
+clipboard, timers, WebCrypto) are passed in. Nothing logs or sends plaintext. The only cryptography is WebCrypto (HMAC
+for one-time passwords, `getRandomValues` for generation) and the encryption library; nothing home-made.
+
+## Modules
+
+### `credential-item`: the item model
+
+The JSON kept end-to-end encrypted in each folder item (types in `credential-item/type`):
+
+```ts
+type CredentialItem = LoginItem | NoteItem | CardItem | IdentityItem;
+// every kind:
+{ version: 1, kind, name, note, favorite, fields: { name, value, hidden }[],
+  attachments: { id, name, mediaType, data /* base64url */, size /* bytes */ }[], createdAt, updatedAt /* ISO 8601 */ }
+// login:    username, email, password, urls: string[], oneTimePassword: string | null /* otpauth://totp/… */,
+//           passwordHistory: { password, changedAt }[],
+//           passkeys: { relyingPartyIdentifier, relyingPartyName, userName, userHandle, credentialIdentifier,
+//                       privateKey /* PKCS#8 base64url */, signCount, discoverable, createdAt }[]
+// card:     holder, number, expiryMonth ("01"–"12" or ""), expiryYear (four digits or ""), securityCode, pin,
+//           brand (a key: "visa", "mastercard", "american-express", "discover", "diners-club", "jcb", "maestro",
+//           "union-pay", "ru-pay", "mir", "other", any other in kebab case, or "")
+// identity: title, firstName, middleName, lastName, email, telephone, company, addressLine1, addressLine2, city,
+//           region, postalCode, country, taxNumber, passportNumber, licenseNumber
+```
+
+- `createCredentialItem(input: { kind } & Partial<…>, { now?: Date }): CredentialItemOf<Kind>`: a new item, every
+  value not given (or given as `undefined`) at its default; throws a `CredentialItemError` for one the store would
+  refuse.
+- `parseCredentialItem(content: unknown): { ok: true, item } | { ok: false, reason, issues }`: decrypted content to a
+  typed item (unknown keys dropped), or a refusal: `reason` is `invalid`, `unsupported-version`,
+  `attachment-too-large` or `item-too-large`; `issues` name the fields (`"password: invalid_type"`), never their
+  values.
+- `credentialItemSize(content): number`: the UTF-8 bytes of its JSON.
+- `CREDENTIAL_ITEM_VERSION` (1), `ATTACHMENT_MAXIMUM_SIZE` (512 KiB of raw bytes per item, all attachments together),
+  `CREDENTIAL_ITEM_MAXIMUM_SIZE` (1 MiB − 4 bytes of JSON: the encryption library pads to the next power of two with
+  a 4-byte length, so one byte more would pad to 2 MiB, whose ciphertext the folder server refuses).
+- `credential-item-error`: `CredentialItemError` (`reason`).
+
+```ts
+const login = createCredentialItem({ kind: "login", name: "Bank", username: "ana", urls: ["https://bank.example"] });
+const parsed = parseCredentialItem(folderItem.content);
+```
+
+### `one-time-password`, `base-32`
+
+Time-based one-time passwords (RFC 6238) over WebCrypto's HMAC: SHA-1, SHA-256 and SHA-512, 6 to 8 digits, any
+period. Tested with RFC 6238's appendix B and RFC 4226's vectors.
+
+- `parseOneTimePassword(input: string): OneTimePasswordConfiguration`: an `otpauth://totp/<issuer>:<account>?secret=…`
+  URI (issuer, account, secret, algorithm, digits, period) or a bare base32 secret, as many exports hold it (then
+  SHA-1, 6 digits, 30 s). Throws a `OneTimePasswordError` (`one-time-password-error`) with `reason`
+  `counter-based-unsupported` (`otpauth://hotp/`), `secret-invalid`, `algorithm-unsupported`, `digits-unsupported`,
+  `period-invalid` or `malformed`.
+- `buildOneTimePasswordUri(configuration): string`.
+- `generateOneTimePassword({ configuration, time?: number /* ms */, crypto? }): Promise<string>`.
+- `generateCounterOneTimePassword({ key: Uint8Array, counter, algorithm, digits, crypto? }): Promise<string>` (RFC 4226).
+- `oneTimePasswordSecondsRemaining({ period, time? }): number`.
+- `encodeBase32(bytes, { padding? })`, `decodeBase32(text)` (RFC 4648; spaces, hyphens, lowercase and padding
+  tolerated).
+
+```ts
+const configuration = parseOneTimePassword(login.oneTimePassword!);
+const code = await generateOneTimePassword({ configuration });
+```
+
+### `password-generate`, `passphrase-generate`, `password-strength`, `random-index`
+
+- `generatePassword({ length = 20, lowercase, uppercase, digits, symbols = true, excludeLookAlikes = false }, { crypto? })`:
+  at least one of each chosen set; characters drawn without bias (rejection sampling), and passwords missing a set
+  drawn again, so every valid password is as likely. `RangeError` for impossible settings (length from the number of
+  sets to 1024). Sets: `LOWERCASE`, `UPPERCASE`, `DIGITS`, `SYMBOLS` (`!#$%&*+-.:;=?@^_~`), `LOOK_ALIKES` (`0O1lI`).
+- `passwordEntropy(options): number`: the exact entropy in bits of those settings (inclusion and exclusion).
+- `generatePassphrase({ words = 5, separator = "-", capitalize = false, digit = false }, { crypto? })`: words from
+  BIP-39's English list (2048 words, 11 bits each); `digit` adds one digit to one word. `passphraseEntropy(options)`.
+- `rateEntropy(entropy)`: the same rating for an exact entropy (a generated password's).
+- `estimatePasswordStrength(password): { entropy, strength }`: **an estimate only**: log2 of the sets in use per
+  character, 1 bit for a repeat or a step (`aa`, `ab`); dictionary words aren't recognized. `strength` is
+  `very-weak` (< 28 bits), `weak` (< 40), `fair` (< 60), `strong` (< 90) or `very-strong`.
+- `randomIndex(count, { crypto? })`: an unbiased whole number below `count`.
+
+### `password-breach-check`: Have I Been Pwned
+
+- `checkPasswordBreach(password, { fetcher? }): Promise<{ breached: boolean, count: number } | { failed: true }>`:
+  whether a password is among Have I Been Pwned's known leaks, by k-anonymity. The password is hashed with SHA-1 on
+  the device (`crypto.subtle.digest`: the API's format, not our cryptography), only the hash's first 5 characters
+  are sent (`GET https://api.pwnedpasswords.com/range/<PREFIX>`, header `Add-Padding: true`, `credentials: "omit"`,
+  `cache: "no-store"`, `referrerPolicy: "no-referrer"`, no key), and the other 35 are compared on the device with the
+  suffixes that come back; padding lines (count 0) never match. The password and the full hash never leave the device
+  and are never logged. A network failure (a Content Security Policy block included), any answer but 200, or anything that throws, hashing included, is `{ failed: true }`, never "safe"; the promise never rejects. Run it only when
+  the person asks.
+- `PWNED_PASSWORDS_ORIGIN`: `https://api.pwnedpasswords.com`, the origin a site adds to its `connect-src`.
+
+### `csv-parse`, `csv-write`
+
+RFC 4180 (no CSV helper existed in `@sharadox/web-library`).
+
+- `parseCsv(text): string[][]`: quotes, doubled quotes, CRLF, LF or CR, line ends inside quotes, a byte order mark;
+  blank lines dropped; throws for an unterminated quote.
+- `parseCsvTable(text): { header, records: Record<string, string>[] }`: the header trimmed and lowercased.
+- `writeCsv(rows, { lineEnd = "\r\n" }): string`: quotes only what needs it; values written as they are.
+
+### Importers
+
+Each returns `ImportResult` (`credential-import/type`):
+`{ vaults: { name, items: CredentialItem[] }[], skipped: { position, name, reason }[] }`. `position` counts the
+source's rows or items from 1; `reason` is a kebab-case key, never a display text: `trashed`, `empty`,
+`malformed-item`, `item-too-large`, `attachment-too-large`, `invalid`, or `passkey-unsupported` (the item came in
+without its passkeys). One bad entry never throws; a whole file that can't be read throws an `ImportError`
+(`import-error`) with `reason` `encrypted-export` (export again without a password), `malformed` or
+`unsupported-format`. Every importer takes `{ vaultName }`, the vault for items whose source names none: a display
+text, so the caller translates it. Attachments aren't imported from any source.
+
+- **`importGooglePasswords(text, { vaultName })`** (`google-password-import`): the CSV of Google Password Manager and
+  Chrome, `name,url,username,password,note` (older files without `note`). One vault; each row a login named after
+  `name`, else its address's host; rows with no address, username and password are skipped as `empty`.
+- **`importProtonPass(input: string | Uint8Array, { vaultName })`** (`proton-pass-import`): Proton Pass's export
+  without a password: the zip's bytes (it reads `Proton Pass/data.json` inside), that JSON's text, or the CSV
+  (`type,name,url,email,username,password,note,totp,createTime,modifyTime,vault`; older CSVs without `type`, `vault`
+  or `email`, where `username` is the email). A PGP-encrypted export is refused (`encrypted-export`).
+  - Vaults keep their names. `login` → login (`itemEmail` → email, `itemUsername` → username, the older `username`
+    → email, `urls`, `totpUri` → one-time password; an unusable one is kept as a hidden field), `note` → note,
+    `creditCard` → card (`cardType` → brand, `expirationDate` `YYYY-MM` → expiry), `identity` → identity (`fullName`
+    split when the names are empty; `socialSecurityNumber` → `taxNumber`; everything else, `extra…Details` and
+    `extraSections` → fields). Extra fields keep their names (hidden and one-time password ones hidden; a login
+    without its own one-time password takes the first usable one). `pinned` → favorite; times → dates.
+  - **Other types become notes**: `alias` (its address in an `aliasEmail` field), `wifi`, `sshKey`, `custom` and any
+    newer type, their values as fields named by their keys (passwords, private keys, PINs hidden), sections included.
+    Trashed items (`state` 2) are skipped (`trashed`). Passkeys are left out with `passkey-unsupported`: Proton keeps
+    them in its own format, not a private key. In the CSV, cards and identities are read from the JSON in their
+    `note` (unreadable: `malformed-item`).
+- **`importBitwarden(text, { vaultName })`** (`bitwarden-import`): Bitwarden's unencrypted JSON (personal or
+  organization). Folders, or collections, become vaults by name; items without one go to `vaultName`. Type 1 login
+  (`uris`, `totp`, `fido2Credentials` → passkeys with their PKCS#8 keys, `passwordHistory`), 2 secure note, 3 card
+  (`brand` → key, `expMonth` padded), 4 identity (`address2` and `address3` joined, `ssn` → `taxNumber`, `username` →
+  a field); 5 SSH key and any newer type become notes with their values as fields. Custom fields keep their names
+  (hidden stay hidden, booleans as `true`/`false`, linked ones left out). Items with a `deletedDate` are skipped
+  (`trashed`). Encrypted or password-protected exports are refused.
+
+### Exporters
+
+- **`exportBitwarden(vaults, { identifier? }): string`** (`bitwarden-export`): Bitwarden's unencrypted JSON, which
+  Bitwarden and most password managers import, so nobody is locked in. Each vault a folder; every kind in its shape,
+  with fields, favorite, dates, password history and passkeys. It round-trips through `importBitwarden` (tested).
+  Bitwarden has no place for a login's email beside its username (the username is written, else the email) nor for
+  attachments.
+- **`exportGooglePasswords(items): string`** (`google-password-export`): Chrome's CSV of the logins
+  (`name,url,username,password,note`), the first address of each; other kinds, one-time passwords and passkeys have
+  no place in it.
+- `bitwarden-card-brand`: `BITWARDEN_CARD_BRANDS`, `brandFromBitwarden(brand)`.
+- `credential-import`: the importers' building blocks: `createImportCollector()`, `importText`, `importDate`,
+  `importOneTimePassword`, `importValueFields`.
+
+### `credential-store`: vaults and items
+
+`createCredentialStore({ client: FolderClient, now?, pageSize = 100 }): CredentialStore`, over
+`createFolderClient` from `@sharadox/end-to-end-encryption-web-library/folder-client`. Vaults are folders whose
+encrypted metadata is `{ version: 1, name, color?, description? }` (`VAULT_METADATA_VERSION`); items are folder items
+holding a credential item. Everything is encrypted, signed and checked by the client: a ciphertext the server swapped
+or a key wrap it forged is refused (the call rejects). Content that decrypts but isn't valid comes back in `refused`
+(`{ id, reason }`) instead of failing the list, and so does an item that fails its check (reason `unverified`: signed
+by no member's key, or a ciphertext that doesn't open; show it with `ItemUnverifiedNotice`, never its content). An item
+a member wrote before their account was deleted still opens: their public keys stay with the vault as an anonymous
+former member. Items are checked, sizes included, before anything is sent.
+
+- `vaultList(): Promise<{ vaults: Vault[], refused }>`; `Vault` is `{ id, name, color, description, permission,
+owner, default, invitation, rotation }` (`default`: the account's one default vault, its Personal vault;
+  `rotation`: someone left it, a member's account or Access deleted, and it waits for its new key).
+- `vaultCreate({ name, color?, description? }): Promise<string>`; `vaultEnsure({ name }): Promise<Vault>` (the
+  account's default vault, made with that name, a display text, as the folder's default when it has none; a second
+  tab or device making it at once gets `default-exists` and uses the listed default, so there is only ever one; a
+  vault only named like it doesn't count); `vaultRename({ vaultId, name,
+color?, description? })`; `vaultDelete({ vaultId })`.
+- `itemList({ vaultId }): Promise<{ items: StoredItem[], refused }>` (every page; `StoredItem` is `{ id, vaultId,
+item, deleted }`); `itemRead({ itemId })` (throws a `CredentialItemError` for invalid content, or `unverified`).
+- `itemCreate({ vaultId, item }): Promise<string>`; `itemWrite({ itemId, item }): Promise<CredentialItem>` keeps
+  `createdAt`, sets `updatedAt`, and when a login's password changes puts the old one first in `passwordHistory`
+  (at most `PASSWORD_HISTORY_LIMIT`, 20).
+- `itemMove({ itemId, vaultId })`, `itemDelete({ itemId })` (to the trash), `itemRestore({ itemId })`.
+- A create, write or move into a vault waiting for its new key is refused by the folder API with a `FolderApiError` whose `reason` is
+  `rotation` (status 409), "This vault needs a new key first.", until a member who may share calls the folder
+  client's `folderRotate({ folderId })` (`VaultRotationNotice` does).
+- `importInto({ result, vaultIds?, onProgress? }): Promise<{ created, vaults: { name, id }[] }>`: each imported vault
+  with items into the vault `vaultIds[name]` names, or a new vault of its name; `onProgress({ done, total })`.
+- `exportAll(): Promise<{ vaults, refused }>`: every accepted vault and its items not in the trash, ready for an
+  exporter.
+
+Sharing, invitations and agents go through the folder client itself (`memberAdd`, `memberAccept`, `memberRemove`):
+an agent's artificial-intelligence Access reads and writes only the vaults shared with it.
+
+```ts
+const store = createCredentialStore({ client: createFolderClient({ address, identity }) });
+const personal = await store.vaultEnsure({ name: translate("vault.personal") });
+const result = importBitwarden(await file.text(), { vaultName: translate("vault.imported") });
+await store.importInto({ result, vaultIds: { [personal.name]: personal.id }, onProgress: showProgress });
+const json = exportBitwarden((await store.exportAll()).vaults);
+```
+
+### `item-search`, `url-match`
+
+- `searchItems(entries, query, select?)`: every word of the query, ignoring case, in the name, note, or a login's
+  username, email or addresses; no fuzzy matching. `select` reads the item of a wrapped entry (`(entry) => entry.item`).
+- `matchUrl(savedAddress, pageAddress): "exact" | "subdomain" | null`: the same host, or the page on a subdomain of
+  the saved host. Only http and https pages; a saved address without a scheme is https; an https address never fills
+  an http page, an http one fills both; a saved port must match. No public suffix list.
+- `findLogins(entries, pageAddress, select?)`: the matching logins, exact hosts first.
+
+### `clipboard-clear`, `inactivity-lock`
+
+- `copyWithClear({ clipboard: { writeText, readText? }, value, after = 30_000, setTimer?, clearTimer? }): Promise<() => void>`:
+  copies, then empties the clipboard if it still holds the value (or always, when it can't be read); gives a cancel
+  function. `CLIPBOARD_CLEAR_DELAY`.
+- `createInactivityLock({ after, onLock, timers? }): { touch, stop, lockNow, locked }`: `onLock` runs once after
+  `after` milliseconds without a `touch()`.
+
+## Interface pieces
+
+React client components for the web application and, later, an extension popup, built only from
+[`@sharadox/interface-web-library`](https://github.com/Sharadox/interface-web-library) pieces (cards, sections,
+buttons, button groups, dialogs, text fields, selects, checkboxes, tabs, tables, skeletons, notifications, the
+`EncryptionBadge`) and [`@sharadox/icon-web-library`](https://github.com/Sharadox/icon-web-library)'s icons. Every
+piece takes `locale` (`"en"` or `"pt"`), reads its data from props, writes through the `CredentialStore` (or, for
+sharing, the `FolderClient`) passed in, and reports what changed through callbacks. Put an interface `ToastProvider`
+above them: every result is a notification (without one they still work, silently). Every change shows at once and
+goes back, with an error notification, when the store refuses it. `next`, `react` and `react-dom` are optional peers.
+
+The `prefers-reduced-motion` setting stops the one-time password ring's glide; everything else moves through the
+interface pieces' own transitions.
+
+### `credential-words`
+
+- `CREDENTIAL_WORDS`: every text of every piece, `{ en, pt }`, Title Case for titles, labels and buttons.
+- `say(words, locale, values?)`: a phrase with its `{name}` values put in.
+- `explainCredentialError(error, locale)`: first the account system's `refusal` on a folder API 403
+  (end-to-end-encryption's `FolderApiError`: `prohibition`, `authorization`, `authentication`, `closed`, each its own
+  words in `CREDENTIAL_WORDS.refusal`), else a known `reason` (the folder API's `forbidden`, `not-found`, `conflict`,
+  `unauthorized`, `rotation`; an item's `attachment-too-large`, `item-too-large`, `invalid`, `unsupported-version`; an importer's
+  `encrypted-export`, `malformed`, `unsupported-format`) in words, anything else as "Something went wrong"; never the
+  error's own message.
+- `CREDENTIAL_WORDS.rotation`: `VaultRotationNotice`'s words (`title`, `description`, `renew`, `renewing`,
+  `renewed`, `waitingTitle`, `waitingDescription`); `CREDENTIAL_WORDS.error.rotation`: a write refused until then.
+- `explainImportSkip(reason, locale)`, `itemCountText(count, locale)`, `sizeText(bytes, locale)`,
+  `dateText(iso, locale)`.
+
+### `vault-menu`: `VaultMenu`
+
+```ts
+{ locale, store: CredentialStore, vaults: readonly Vault[] | undefined, counts?: Record<vaultId, number>,
+  selectedVaultId: string | null, vaultHref: (vaultId: string | null) => string,
+  onVaultCreated?: (vaultId) => void, onInvitationOpen?: (vault: Vault) => void,
+  look?: "side" | "full", memory?: string, onNavigate?: () => void }
+```
+
+The vaults as an interface `SideMenu` of links: All Items (the counts' sum), Your Vaults, Shared With You, each with its
+count, the open one marked; Add Vault above them (a dialog asking the name; the new vault shows at once, pending,
+until `vaults` holds it); invitations apart, each with Review (`onInvitationOpen`: open `VaultShareDialog`). A skeleton
+while `vaults` is undefined.
+
+### `item-table`: `ItemTable`
+
+```ts
+{ locale, items: readonly StoredItem[] | undefined, vaults?: readonly Vault[], onItemSelect?: (item) => void,
+  itemHref?: (item) => string, onItemAdd?: () => void, onImport?: () => void, trash?: boolean }
+```
+
+An interface `DataTable`: kind icon, name (sortable), a line about the item (`itemSummary`: never a secret),
+Favorite, and the vault when `vaults` is given. The search filters as it is typed (`searchItems`). Empty: Add Item and
+Import; no match: Nothing Found; skeleton rows while `items` is undefined. Items in the trash are left out, or alone
+with `trash`.
+
+### `item-panel`: `ItemPanel`
+
+```ts
+{ locale, store, item: StoredItem | undefined, vaults: readonly Vault[], back?: { href, label? },
+  onEdit?: () => void, onChange?: (item: StoredItem) => void, clipboardClearAfter?: number /* ms */,
+  clipboard?: ClipboardTarget, download?: (file: { name, mediaType, content: Uint8Array }) => void,
+  breachCheck?: (password: string) => Promise<PasswordBreachResult> /* checkPasswordBreach */ }
+```
+
+One item as an interface `DetailPanel`: the back link, its name, its kind (or In the Trash), its vault, dates and the
+End-to-End Encrypted badge; Edit (only in a vault it may write to; Restore for an item in the trash) and More Actions:
+Move (to another vault it may write to), Delete (to the trash), Restore, each in its own dialog, each shown at once and
+handed to `onChange` once the store took it. Tabs: Details (every value with `ItemField`, the one-time password with
+`OneTimePasswordCode`, and a login's password followed by `PasswordBreachButton`), Password History, Passkeys and Attachments (each downloadable), the last three only when there
+is something in them. In a vault waiting for its new key (`rotation`) nothing changes: no Edit, Move, Delete or
+Restore.
+
+### `item-field`: `ItemField`
+
+```ts
+{ locale, label, value, hidden?: boolean, address?: boolean, multiline?: boolean, copy?: boolean /* true */,
+  clipboardClearAfter?: number, clipboard?: ClipboardTarget }
+```
+
+One read-only value, with the compact badge beside its label, a copy button that clears the clipboard after
+(`CopyClearButton`), and, for a hidden value, Show / Hide (`aria-pressed`): until shown, the page holds a fixed mask,
+never the value. A web address is a `next/link` opening in a new tab through web-library's `newTab()`; an app's
+address (`android://…`) stays text. `ItemPanel` shows each of a login's web addresses this way, each with its own copy
+button (labelled Web Address, numbered when there are several).
+
+### `item-form`: `ItemForm`
+
+```ts
+{ locale, store, vaultId: string, item?: StoredItem, kind?: "login" | "note" | "card" | "identity",
+  onChange?: (item: StoredItem | null, state: "pending" | "saved" | "reverted") => void, onCancel: () => void,
+  now?: () => Date, crypto?: Crypto, breachCheck?: (password: string) => Promise<PasswordBreachResult> }
+```
+
+Create (`kind`, login unless told) or edit (`item`): the kind's fields (a login's password with Show and Generate,
+which opens the `PasswordGenerator` in a dialog; its web addresses, one field shown from the start and more added
+and removed, each `http://`, `https://` or a bare host such as `example.com` (taken as https; any other scheme is
+refused, though an address the item already had, like an imported `android://…`, stays); its one-time password checked;
+a card's month from a list and year checked; every identity field), the note, Favorite, custom fields (added,
+removed, hidden or not) and attachments (added from files, removed; over `ATTACHMENT_MAXIMUM_SIZE` in all, a clear
+error and nothing added). Errors show as they are typed (the name's once Save was pressed). Save calls `onChange`
+with `pending` at once (a new item has the id `""` until saved), then `saved` (close the form) or `reverted` (the item
+as it was, null for a new one; a notification says why, and the form keeps what was typed).
+
+### `password-breach-button`: `PasswordBreachButton`
+
+```ts
+{ locale, password: string, check?: (password: string) => Promise<PasswordBreachResult> /* checkPasswordBreach */ }
+```
+
+Check for Leaks: asks only when pressed (a spinner while it runs), then says "Found in N leaks: change it." (danger),
+"Not found in known leaks." (success) or "Couldn't check. Try again in a moment." (never shown as safe), with a line
+saying that only the first 5 characters of the password's SHA-1 hash go to Have I Been Pwned. A result belongs to its
+password: it goes when the password changes, and an answer for an older one is dropped. A `check` that throws or rejects reads as "couldn't check" and the button can be pressed again. Nothing shows without a
+password. `ItemPanel` shows it under a login's password and `ItemForm` under the password field, beside Generate.
+
+### `one-time-password-code`: `OneTimePasswordCode`
+
+```ts
+{ locale, uri: string, clipboardClearAfter?: number, clipboard?: ClipboardTarget, crypto?: Crypto }
+```
+
+The current code in two groups (`287 082`, `9428 7082`), a ring and the seconds left (`role="timer"`), a copy button;
+at each period's end the next code. Only this piece draws again each second. A setup it can't read says so.
+
+### `password-generator`: `PasswordGenerator`
+
+```ts
+{ locale, onUse?: (password: string) => void, defaultMode?: "password" | "passphrase",
+  clipboardClearAfter?: number, clipboard?: ClipboardTarget, crypto?: Crypto }
+```
+
+Password (length 8–128, the four sets, the last one kept, avoiding look-alikes) and Passphrase (3–20 words,
+separator, capitals, a digit) tabs; the exact entropy (`passwordEntropy`, `passphraseEntropy`) and its strength
+(`rateEntropy`); Regenerate, Copy (cleared after) and, with `onUse`, Use This Password. No store needed: it works
+alone on a public page. The first password is made on the device after it is drawn, never on a server.
+
+### `import-panel`: `ImportPanel`
+
+```ts
+{ locale, store, vaults: readonly Vault[] | undefined,
+  onImported?: (result: { created: number; vaults: { name: string; id: string }[] }) => void }
+```
+
+The source (Google Passwords CSV, Proton Pass zip/JSON/CSV, Bitwarden JSON), the file (read on the device), a
+preview (each imported vault, its count and its destination: the vault of the same name when there is one, else a new
+one, or any vault it may write to), what is left out and why, Import with its progress bar (`importInto`'s
+`onProgress`), a notification, and a card saying plainly to delete the export file after.
+
+### `export-panel`: `ExportPanel`
+
+```ts
+{ locale, store, now?: () => Date, download?: (file: { name, mediaType, content: string }) => void }
+```
+
+Download Bitwarden JSON (every vault and item) or Google CSV (logins), each after a dialog warning, with the Not
+Encrypted badge, that the file is NOT encrypted. Files are named `credentials-<yyyy-mm-dd>.json` / `.csv`.
+
+### `vault-share-dialog`: `VaultShareDialog`
+
+```ts
+{ locale,
+  client: Pick<FolderClient, "memberList" | "memberAdd" | "memberSet" | "memberRemove" | "memberAccept" | "folderRotate">,
+  resolveAccount: (identifier: string) => Promise<{ accountId: string; fingerprint: string } | null>,
+  resolveHandle?: (accountId: string) => Promise<string | null>,
+  vault: Vault, open: boolean, onClose: () => void, onChanged?: () => void }
+```
+
+Add a Member by Identifier with write, delete and share, saying with the badge that they'll read everything. A folder
+knows an account by its account id, never its Identifier (so a rename never breaks a member): the person types the
+Identifier, `resolveAccount` finds it (wire it to the account library's public key read), the dialog shows its
+fingerprint (as the encryption library groups it, with a copy button) to compare, and Add {name} sends `memberAdd` with
+the account id; `null` says "No account with that Identifier." An Agent's Access is added by its Access id at once,
+its fingerprint shown after. A refusal with the reason `rate-limited` (too many lookups) tells the person to wait a
+minute.
+The members (former ones left out), each account shown by its handle (Identifier), never its name: `resolveHandle`
+looks each account id up once (the account library's public key read with `?account=`); without it, or when it finds
+none, the account id shows. For each: fingerprint, Account or Agent, Owner, Invited, permissions that change at once and
+go back when refused, Remove with its warning that the vault's key changes. Without the share permission it is
+read-only. For an invitation: its members to compare, and Accept (`memberAccept`, then `onChanged` and `onClose`).
+A vault someone left (`rotation`) shows `VaultRotationNotice` first, and no member changes until Renew Key gave it its
+new key (then `onChanged`).
+
+### `vault-rotation-notice`: `VaultRotationNotice`
+
+```ts
+{ locale, client: Pick<FolderClient, "folderRotate">, vault: Vault, onRotated?: () => void }
+```
+
+Where a vault shows (its page, above its items), what a vault someone left needs: when a member's account or Access
+is deleted, the server marks the vault `rotation`, and its writes answer 409 until a member who may share gives it a
+new key. To a member with the share permission, a card Someone Left This Vault ("Give it a new key so they can't read
+anything added next.") with Renew Key, which calls `client.folderRotate({ folderId })` with a spinner on the button,
+then says "The vault has a new key.", hides the card and calls `onRotated` (load the vaults again, so the writes
+open); a refusal says why (`explainCredentialError`) and keeps the card. To any other member (an invitation too),
+Waiting for a New Key ("Someone left this vault. You can read it, and you can add to it again once a member who shares
+it renews its key."), with nothing to press; keep that vault's writes (Add Item, Edit, Delete, Rename, member changes)
+disabled while `vault.rotation` holds. A vault with its key shows nothing.
+
+```tsx
+<VaultRotationNotice locale="en" client={client} vault={vault} onRotated={() => void session.refresh()} />
+```
+
+### `item-unverified-notice`: `ItemUnverifiedNotice`
+
+```ts
+{ locale, count: number }
+```
+
+The card for a vault's items that failed their check (the store's `refused` entries with reason `unverified`): "1 Item
+Can't Be Verified" or "N Items Can't Be Verified", saying they were changed or signed by someone who isn't a member and
+that everything else in the vault is shown; never anything about the items. Nothing shows for 0.
+
+```tsx
+<ItemUnverifiedNotice locale="en" count={listed.refused.filter(({ reason }) => reason === "unverified").length} />
+```
+
+### `lock-setting`: `LockSetting`
+
+```ts
+{ locale, value: { lockAfter: number /* minutes */, clipboardClearAfter: number /* seconds */ },
+  onChange: (value) => Promise<unknown> | void }
+```
+
+The Locking card: Lock After (`LOCK_AFTER_MINUTES`: 1, 5, 15, 30, 60) and Clear the Clipboard After
+(`CLIPBOARD_CLEAR_SECONDS`: 10, 30, 60, 90); `DEFAULT_LOCK_SETTING` is 5 minutes and 30 seconds. A choice shows at
+once; a rejected `onChange` takes it back with a notification.
+
+### Hooks and helpers
+
+- `useInactivityLock({ after /* ms */, onLock, enabled = true, lockOnHide = false }): { lockNow }`
+  (`use-inactivity-lock`): `createInactivityLock` bound to keys, pointers, the wheel, touches and coming back to the
+  page; `lockOnHide` locks at once when the page is hidden (the site's choice).
+- `useClipboardCopy({ after = 30_000, clipboard = navigator.clipboard }): { copy(value): Promise<boolean>, after }`
+  (`use-clipboard-copy`): `copyWithClear`; a newer copy cancels the older one's clearing.
+- `CopyClearButton({ locale, value, name, after?, clipboard?, look? })` (`copy-clear-button`): copies a secret,
+  clears it after, says "Copied. Clears in 30 s.". Interface-web-library's `CopyButton` doesn't clear, so secrets use
+  this one (fingerprints use `CopyButton`).
+- `ITEM_KIND_ICON`, `itemSummary(item, locale)` (`item-kind`); `downloadFile({ name, content, mediaType })`
+  (`file-download`).
+
+## Install
+
+```sh
+pnpm add @sharadox/credential-web-library
+```
+
+## API
+
+Each export in a line: its signature and the first sentence of its JSDoc. Its properties, examples and the rest of its words: https://sharadox.com/en/documentation/credential-web-library.
+
+### `@sharadox/credential-web-library/base-32`
+
+- `encodeBase32(bytes: Uint8Array, properties?: { padding?: boolean }): string`: Encodes bytes as base32 (RFC 4648), without its `=` padding unless asked: the form one-time password secrets take.
+- `decodeBase32(text: string): Uint8Array`: Decodes base32 (RFC 4648) as people paste it: lowercase, spaces, hyphens and missing or trailing `=` padding are fine; any other character throws.
+
+### `@sharadox/credential-web-library/bitwarden-card-brand`
+
+- `BITWARDEN_CARD_BRANDS: Record<string, string>`: Bitwarden's card brands by this library's kebab-case brand keys.
+- `brandFromBitwarden(brand: string): string`: A Bitwarden card brand ("Amex", "Visa") as this library's brand key ("american-express", "visa"); an unknown one in kebab case.
+
+### `@sharadox/credential-web-library/bitwarden-export`
+
+- `exportBitwarden(vaults: ImportedVault[], properties?: { identifier?: () => string }): string`: Writes vaults as Bitwarden's unencrypted JSON export, which Bitwarden and most other password managers import, so nobody is locked in: each vault a folder, each item in its kind's shape with its fields, favorite, dates, password history and passkeys.
+
+### `@sharadox/credential-web-library/bitwarden-import`
+
+- `importBitwarden(text: string, properties: ImportOptions): ImportResult`: Imports Bitwarden's unencrypted JSON export (personal or organization): folders (or collections) become vaults with their names, items without one go to `vaultName`.
+
+### `@sharadox/credential-web-library/clipboard-clear`
+
+- `CLIPBOARD_CLEAR_DELAY: 30000`: How long a copied secret stays on the clipboard by default: 30 seconds.
+- `copyWithClear(properties: { clipboard: ClipboardTarget; value: string; after?: number } & Partial<Timers>): Promise<() => void>`: Copies a value (a password, a code) and empties the clipboard `after` milliseconds, but only if it still holds that value, so something the person copied since stays; a clipboard that can't be read is emptied either way.
+- `type ClipboardTarget = unknown`: The clipboard `copyWithClear` writes to: the browser's `navigator.clipboard`, an extension's or an app's.
+- `type Timers = unknown`: Timers to use instead of the platform's.
+
+### `@sharadox/credential-web-library/copy-clear-button`
+
+- `CopyClearButton(properties: CopyClearButtonProperties): Element`: Copies a secret and empties the clipboard after a while (`copyWithClear`), with a notification saying when ("Copied.
+- `type CopyClearButtonProperties = unknown`: What `CopyClearButton` takes.
+
+### `@sharadox/credential-web-library/credential-import`
+
+- `type ImportCollector = unknown`: What `createImportCollector` gives an importer.
+- `createImportCollector(): ImportCollector`: Gathers an importer's items into vaults by name, in the order they first appear, and the entries it skipped.
+- `importText(value: unknown): string`: A value from an export as text: strings as they are, numbers written out, anything else empty.
+- `importDate(value: unknown): string | undefined`: A date from an export as ISO 8601: Unix seconds (a number or digits) or any date `Date` reads; undefined when missing or unreadable (the item then takes the time of the import).
+- `importOneTimePassword(value: string): string | null | undefined`: A one-time password from an export as the `otpauth://totp/…` URI an item keeps: null when there is none, undefined when it can't be used (a counter-based one, a malformed secret), so the importer keeps the original in a hidden field instead.
+- `importValueFields(content: Record<string, unknown>, used: string[]): CredentialField[]`: The text and number values of an export's record (a type this library has no kind for: a Wi-Fi network, an SSH key, a passport) as fields named by their keys, those whose key names a secret (password, private key, PIN, code…) hidden.
+- `type ImportedVault = unknown`: A vault an import found, by the name it had there, with its items.
+- `type SkippedEntry = unknown`: An entry an import left out: its place in the source (1 for the first row or item), its name there, and why, as a kebab-case key: `trashed`, `empty`, `unsupported-type`, `malformed-item`, `item-too-large`, `attachment-too-large`, `invalid`, or `passkey-unsupported` (the item came in without its passkeys).
+- `type ImportResult = unknown`: What every importer returns.
+- `type ImportOptions = unknown`: What every importer takes: the name of the vault for items whose source names none (a display text).
+
+### `@sharadox/credential-web-library/credential-item`
+
+- `CREDENTIAL_ITEM_VERSION: 1`: The item format this library writes and reads.
+- `ATTACHMENT_MAXIMUM_SIZE: number`: The most an item's attachments may hold together, in bytes before base64url: 512 KiB.
+- `CREDENTIAL_ITEM_MAXIMUM_SIZE: number`: The most an item's JSON may take, in UTF-8 bytes: 1 MiB less the padding's 4-byte length prefix.
+- `credentialItemSize(content: unknown): number`: The size of content's JSON in UTF-8 bytes, as it will be encrypted (compare with `CREDENTIAL_ITEM_MAXIMUM_SIZE`).
+- `parseCredentialItem(content: unknown): CredentialItemParse`: Turns decrypted content into a typed credential item, or a refusal with a kebab-case reason and the fields that failed (their paths and issue codes, never their values).
+- `createCredentialItem(input: CredentialItemInput<Kind>, properties?: { now?: Date }): CredentialItemOf<Kind>`: A new item of a kind, every value it isn't given at its default (empty texts and lists, no one-time password), created and updated now.
+- `type CredentialField = unknown`: A field a person added to an item: a label, its value, and whether the value is hidden until asked for.
+- `type CredentialAttachment = unknown`: A small file kept inside an item, its bytes as base64url (no padding).
+- `type PasswordHistoryEntry = unknown`: A password a login used before, and when it was replaced (ISO 8601).
+- `type CredentialPasskey = unknown`: A passkey (WebAuthn credential) kept in a login: binary values are base64url without padding.
+- `type CredentialItemBase = unknown`: What every kind of item has.
+- `type LoginItem = CredentialItemBase & { kind: "login"; username: string; email: string; password: string; urls: string[]; oneTimePassword: string | null; passwordHistory: Passwo…`: A login: a username or email, a password, the addresses it is for, a one-time password and passkeys.
+- `type NoteItem = CredentialItemBase & { kind: "note" }`: A secure note: its text is the item's `note`.
+- `type CardItem = CredentialItemBase & { kind: "card"; holder: string; number: string; expiryMonth: string; expiryYear: string; securityCode: string; pin: string; brand: string }`: A payment card.
+- `type IdentityItem = CredentialItemBase & { kind: "identity"; title: string; firstName: string; middleName: string; lastName: string; email: string; telephone: string; company: stri…`: A person's identity details.
+- `type CredentialItem = LoginItem | NoteItem | CardItem | IdentityItem`: An item of the password manager: the JSON kept end-to-end encrypted in each folder item.
+- `type CredentialItemKind = CredentialItem["kind"]`: The kinds of item.
+- `type CredentialItemOf = Extract<CredentialItem, { kind: Kind }>`: The item of a kind.
+- `type CredentialItemInput = { kind: Kind } & Partial<Omit<CredentialItemOf<Kind>, "kind" | "version">>`: What `createCredentialItem` takes: the kind, and any value to set instead of its default.
+- `type CredentialItemRefusalReason = "unsupported-version" | "attachment-too-large" | "item-too-large" | "invalid"`: Why content isn't a credential item: `unsupported-version` (written by a newer version), `attachment-too-large` (over `ATTACHMENT_MAXIMUM_SIZE`), `item-too-large` (over `CREDENTIAL_ITEM_MAXIMUM_SIZE`), `invalid` (anything else; `issues` names each field, never its value).
+- `type CredentialReadRefusalReason = CredentialItemRefusalReason | "unverified"`: Why a stored item can't be read: a refusal of its content, or `unverified`, an item that failed its check (signed by no member's key, or a ciphertext that doesn't open), shown as "Can't Be Verified", never its content.
+- `type CredentialItemParse = { ok: true; item: CredentialItem } | { ok: false; reason: CredentialItemRefusalReason; issues: string[] }`: The result of `parseCredentialItem`.
+
+### `@sharadox/credential-web-library/credential-item-error`
+
+- `class CredentialItemError extends Error`: Thrown by `createCredentialItem` and the credential store for an item they refuse to write or read: its `reason` is a kebab-case key for the interface to translate (`attachment-too-large`, `item-too-large`, `invalid`, or `unverified` for a stored item that failed its check…).
+
+### `@sharadox/credential-web-library/credential-store`
+
+- `VAULT_METADATA_VERSION: 1`: The vault metadata format this library writes and reads.
+- `PASSWORD_HISTORY_LIMIT: 20`: How many earlier passwords a login keeps, newest first.
+- `createCredentialStore(properties: CredentialStoreOptions): CredentialStore`: The password manager's store over a folder client (`@sharadox/end-to-end-encryption-web-library/folder-client`): vaults are folders, items are folder items holding a credential item's JSON, everything end-to-end encrypted, signed and checked by the client, so a server that changes a ciphertext or a key wrap is refused (the call rejects).
+- `type VaultMetadata = unknown`: A vault's metadata, end-to-end encrypted as its folder's metadata.
+- `type Vault = unknown`: A vault: a folder of the account, its metadata decrypted and checked.
+- `type StoreRefusal = unknown`: A vault or item whose decrypted content isn't valid, with why.
+- `type StoredItem = unknown`: An item as the store keeps it.
+- `type ImportProgress = unknown`: What `importInto` reports as it goes.
+- `type CredentialStoreOptions = unknown`: What `createCredentialStore` takes.
+- `type CredentialStore = unknown`: The password manager's store, every value end-to-end encrypted by the folder client.
+
+### `@sharadox/credential-web-library/credential-words`
+
+- `CREDENTIAL_WORDS: { common; kind; vault; table; item; field; brand; form; … 13 more }`: Every word of the credential pieces, in English and European Portuguese: Title Case for titles, headings, labels and buttons (Portuguese with its small words in lowercase), sentences for descriptions and notifications.
+- `say(words: Words, locale: CredentialLocale, values?: Record<string, string | number>): string`: A phrase in the reader's language, with each `{name}` replaced by its value.
+- `explainCredentialError(error: unknown, locale: CredentialLocale): string`: What went wrong, in plain words: why the account system refused (the folder API's 403 with its `refusal`: `prohibition`, `authorization`, `authentication`, `closed`), else any error with a `reason` the words know (the folder API's, an item's, an importer's), else a general "please try again".
+- `explainImportSkip(reason: string, locale: CredentialLocale): string`: The words of an importer's skip reason ("it was in the trash"), any unknown one as "it couldn't be imported".
+- `itemCountText(count: number, locale: CredentialLocale): string`: The item count in words ("1 item", "3 items").
+- `sizeText(bytes: number, locale: CredentialLocale): string`: A size in bytes in the reader's language ("512 KB", "1,5 MB").
+- `dateText(iso: string, locale: CredentialLocale): string`: A date in the reader's language, the date alone, in UTC ("Jan 4, 2027", "04/01/2027").
+- `type CredentialLocale = "en" | "pt"`: The languages the credential pieces speak: English and European Portuguese.
+- `type Words = Record<CredentialLocale, string>`: One phrase in every language.
+
+### `@sharadox/credential-web-library/csv-parse`
+
+- `parseCsv(text: string): string[][]`: Parses CSV (RFC 4180): fields split by commas, records by CRLF, LF or CR; quoted fields may hold commas, line ends and quotes doubled (`""`).
+- `parseCsvTable(text: string): { header: string[]; records: Record<string, string>[] }`: Parses CSV whose first record is its header (names trimmed and lowercased) into one record per row, keyed by column name: missing cells are empty, cells beyond the header are dropped.
+
+### `@sharadox/credential-web-library/csv-write`
+
+- `writeCsv(rows: string[][], properties?: { lineEnd?: "\r\n" | "\n" }): string`: Writes records as CSV (RFC 4180), each followed by the line end (CRLF unless asked): a field is quoted, its quotes doubled, when it holds a quote, a comma, a line end, or starts or ends with a space.
+
+### `@sharadox/credential-web-library/export-panel`
+
+- `ExportPanel(properties: ExportPanelProperties): Element`: Downloads every item not in the trash, to take to another password manager: Bitwarden's JSON (every vault and item) or Google's CSV (logins only).
+- `type ExportPanelProperties = unknown`: What `ExportPanel` takes.
+
+### `@sharadox/credential-web-library/file-download`
+
+- `downloadFile(properties: { name: string; content: string | Uint8Array<ArrayBuffer>; mediaType: string }): void`: Saves a text or bytes as a file in the browser (an export, an attachment), under its name, freeing its address after.
+
+### `@sharadox/credential-web-library/google-password-export`
+
+- `exportGooglePasswords(items: CredentialItem[]): string`: Writes the logins among `items` as the CSV Chrome and Google Password Manager import (`name,url,username,password,note`, LF line ends): one row a login, with its first address, its username (its email when it has none) and its password.
+
+### `@sharadox/credential-web-library/google-password-import`
+
+- `importGooglePasswords(text: string, properties: ImportOptions): ImportResult`: Imports the CSV Google Password Manager and Chrome export (`name,url,username,password,note`; older files have no `note`) into one vault named `vaultName`: every row a login, named after its `name` or else its address's host.
+
+### `@sharadox/credential-web-library/import-error`
+
+- `type ImportErrorReason = "encrypted-export" | "malformed" | "unsupported-format"`: Why a whole file can't be imported.
+- `class ImportError extends Error`: Thrown by an importer for a file it can't read at all: `encrypted-export` (export it again without a password), `malformed` (not the format it claims), `unsupported-format`.
+
+### `@sharadox/credential-web-library/import-panel`
+
+- `ImportPanel(properties: ImportPanelProperties): Element`: Brings items from another password manager: the source (Google Passwords' CSV, Proton Pass's zip, JSON or CSV, Bitwarden's JSON), the export file (read on the device: nothing is sent before it is encrypted), a preview (each vault of the file with its count and where it goes, a vault of the same name if there is one, else a new one; what is left out, and why, in words), Import with its progress, and a notification.
+- `type ImportSource = "google" | "proton-pass" | "bitwarden"`: The files `ImportPanel` reads.
+- `type ImportPanelProperties = unknown`: What `ImportPanel` takes.
+
+### `@sharadox/credential-web-library/inactivity-lock`
+
+- `createInactivityLock(properties: InactivityLockOptions): InactivityLock`: Locks the vault after `after` milliseconds without activity: the caller reports activity with `touch()` (from its own key, pointer or focus events: this module touches no browser global), and `onLock` runs once.
+- `type InactivityLockOptions = unknown`: What `createInactivityLock` takes.
+- `type InactivityLock = unknown`: What `createInactivityLock` gives.
+
+### `@sharadox/credential-web-library/item-field`
+
+- `ItemField(properties: ItemFieldProperties): Element`: One value of an item, read-only: its label with the compact End-to-End Encrypted badge, the value (a hidden one masked and left out of the page until Show), Show or Hide, and a copy button that clears the clipboard after.
+- `type ItemFieldProperties = unknown`: What `ItemField` takes.
+
+### `@sharadox/credential-web-library/item-form`
+
+- `ItemForm(properties: ItemFormProperties): Element`: The form of an item, for each kind: login (username, email, password with Show and Generate, which opens the `PasswordGenerator`, addresses, one-time password), note, card (the month from a list, the year checked, brand) and identity; then the note, favorite, custom fields (added and removed, each hidden or not) and attachments (added from files and removed, all together at most `ATTACHMENT_MAXIMUM_SIZE`).
+- `type ItemFormState = "pending" | "saved" | "reverted"`: Where a save is: `pending` (shown at once, on its way), `saved` (the store has it), `reverted` (refused: the item as it was, or null for a new one, which goes away).
+- `type ItemFormProperties = unknown`: What `ItemForm` takes.
+
+### `@sharadox/credential-web-library/item-kind`
+
+- `ITEM_KIND_ICON: Record<CredentialItemKind, IconName>`: The icon of each kind of item.
+- `itemSummary(item: CredentialItem, locale: CredentialLocale): string`: A line saying which item it is, never with a secret: a login's username, email or host; a note's first line; a card's brand and last four digits; an identity's name or email.
+
+### `@sharadox/credential-web-library/item-panel`
+
+- `ItemPanel(properties: ItemPanelProperties): Element`: One item as one panel (interface-web-library's `DetailPanel`): the back link, its name, its kind (or In the Trash), its vault, dates and the End-to-End Encrypted badge; Edit (Restore for an item in the trash) and More Actions — Move, Delete, Restore — each with its own dialog; then its tabs: Details (every value read-only, each with its compact badge and a copy button that clears the clipboard after; passwords, card numbers, security codes, PINs and hidden fields masked, and out of the page, until Show; addresses opening in a new tab; the one-time password's live code), Password History, Attachments (each downloadable) and Passkeys, when there are any.
+- `type ItemPanelProperties = unknown`: What `ItemPanel` takes.
+
+### `@sharadox/credential-web-library/item-search`
+
+- `searchItems(entries: Entry[], query: string, select?: (entry: Entry) => CredentialItem): Entry[]`: The entries whose item matches every word of `query`, in their order: each word, ignoring case, somewhere in the item's name, note, or a login's username, email or addresses (plain substring matching, no fuzziness).
+
+### `@sharadox/credential-web-library/item-table`
+
+- `ItemTable(properties: ItemTableProperties): Element`: The items of a vault (or of all), as a table: each one's kind, name, a line about it (never a secret), whether it is a favorite and, for All Items, its vault.
+- `type ItemTableProperties = unknown`: What `ItemTable` takes.
+
+### `@sharadox/credential-web-library/item-unverified-notice`
+
+- `ItemUnverifiedNotice(properties: ItemUnverifiedNoticeProperties): Element | null`: The card for a vault's items that failed their check (the store's `refused` entries with reason `unverified`: signed by no member's key, or a ciphertext that doesn't open): how many "Can't Be Verified", never anything about them, while the rest of the vault opens as usual.
+- `type ItemUnverifiedNoticeProperties = unknown`: What `ItemUnverifiedNotice` takes.
+
+### `@sharadox/credential-web-library/lock-setting`
+
+- `LOCK_AFTER_MINUTES: readonly [1, 5, 15, 30, 60]`: The auto-lock choices, in minutes.
+- `CLIPBOARD_CLEAR_SECONDS: readonly [10, 30, 60, 90]`: The clipboard clearing choices, in seconds.
+- `DEFAULT_LOCK_SETTING: LockSettingValue`: The setting until the person chooses: lock after 5 minutes, clear the clipboard after 30 seconds.
+- `LockSetting(properties: LockSettingProperties): Element`: The Locking card: Lock After (1, 5, 15, 30 or 60 minutes without use) and Clear the Clipboard After (10, 30, 60 or 90 seconds).
+- `type LockSettingValue = unknown`: How long the vaults stay open without use (minutes), and a copied secret on the clipboard (seconds).
+- `type LockSettingProperties = unknown`: What `LockSetting` takes.
+
+### `@sharadox/credential-web-library/one-time-password`
+
+- `parseOneTimePassword(input: string): OneTimePasswordConfiguration`: Reads a one-time password from an `otpauth://totp/…` URI (issuer, account, secret, algorithm, digits, period) or a bare base32 secret, as many exports hold it (then SHA-1, 6 digits, 30 seconds).
+- `buildOneTimePasswordUri(configuration: OneTimePasswordConfiguration): string`: The `otpauth://totp/…` URI of a one-time password, the form an item keeps and a QR code shows.
+- `generateCounterOneTimePassword(properties: { key: Uint8Array; counter: number; algorithm: OneTimePasswordAlgorithm; digits: number; crypto?: Crypto }): Promise<string>`: The code of a counter-based one-time password (RFC 4226), over WebCrypto's HMAC.
+- `generateOneTimePassword(properties: { configuration: OneTimePasswordConfiguration; time?: number; crypto?: Crypto }): Promise<string>`: The current code of a time-based one-time password (RFC 6238), at `time` (milliseconds, now by default).
+- `oneTimePasswordSecondsRemaining(properties: { period: number; time?: number }): number`: How many seconds the current code has left, from `period` down to 1.
+- `type OneTimePasswordAlgorithm = "SHA-1" | "SHA-256" | "SHA-512"`: The hash functions a one-time password may use, by their WebCrypto names.
+- `type OneTimePasswordConfiguration = unknown`: A time-based one-time password (RFC 6238), as an `otpauth://totp/…` URI describes it.
+- `type OneTimePasswordRefusalReason = "counter-based-unsupported" | "secret-invalid" | "algorithm-unsupported" | "digits-unsupported" | "period-invalid" | "malformed"`: Why input isn't a usable one-time password: `counter-based-unsupported` (an `otpauth://hotp/` URI), `secret-invalid` (missing, empty or not base32), `algorithm-unsupported`, `digits-unsupported` (not 6 to 8), `period-invalid`, `malformed` (anything else).
+
+### `@sharadox/credential-web-library/one-time-password-code`
+
+- `OneTimePasswordCode(properties: OneTimePasswordCodeProperties): Element`: A login's current one-time password, in two groups, with a ring and the seconds left until the next one, and a copy button that clears the clipboard after.
+- `type OneTimePasswordCodeProperties = unknown`: What `OneTimePasswordCode` takes.
+
+### `@sharadox/credential-web-library/one-time-password-error`
+
+- `class OneTimePasswordError extends Error`: Thrown by `parseOneTimePassword` for input it can't use: `reason` is a kebab-case key for the interface to translate.
+
+### `@sharadox/credential-web-library/passphrase-generate`
+
+- `generatePassphrase(properties?: PassphraseOptions, properties?: { crypto?: Crypto }): string`: A random passphrase from BIP-39's English list of 2048 words (11 bits each), drawn without bias from WebCrypto.
+- `passphraseEntropy(properties?: PassphraseOptions): number`: The entropy in bits of `generatePassphrase` with these settings: 11 a word, plus log2(10 × words) for the digit.
+- `type PassphraseOptions = unknown`: What `generatePassphrase` makes: five lowercase words joined by hyphens by default.
+
+### `@sharadox/credential-web-library/password-breach-button`
+
+- `PasswordBreachButton(properties: PasswordBreachButtonProperties): Element | null`: Check for Leaks: asks Have I Been Pwned whether a password is among known leaks (`checkPasswordBreach`: only its SHA-1's first 5 characters leave the device), only when the person presses it, and says what came back: found in how many leaks (change it), not found, or that it couldn't check.
+- `type PasswordBreachButtonProperties = unknown`: What `PasswordBreachButton` takes.
+
+### `@sharadox/credential-web-library/password-breach-check`
+
+- `PWNED_PASSWORDS_ORIGIN: "https://api.pwnedpasswords.com"`: Have I Been Pwned's Pwned Passwords API: the only origin `checkPasswordBreach` asks (a site's `connect-src`).
+- `checkPasswordBreach(password: string, properties?: PasswordBreachCheckOptions): Promise<PasswordBreachResult>`: Whether a password appears in Have I Been Pwned's known leaks, by k-anonymity: it is hashed with SHA-1 on this device, only the hash's first 5 characters are sent (`GET /range/<prefix>`, padded so the answer's size says nothing, without cookies, cache or referrer), and the other 35 are compared here with the suffixes that come back (padding lines, count 0, never match).
+- `type PasswordBreachResult = { breached: boolean; count: number } | { failed: true }`: What `checkPasswordBreach` found: how many known leaks hold the password (0: none), or that it couldn't check.
+- `type PasswordBreachCheckOptions = unknown`: What `checkPasswordBreach` takes besides the password.
+
+### `@sharadox/credential-web-library/password-generate`
+
+- `LOWERCASE: "abcdefghijklmnopqrstuvwxyz"`: The lowercase letters.
+- `UPPERCASE: "ABCDEFGHIJKLMNOPQRSTUVWXYZ"`: The uppercase letters.
+- `DIGITS: "0123456789"`: The digits.
+- `SYMBOLS: "!#$%&*+-.:;=?@^_~"`: The symbols, those most sites accept.
+- `LOOK_ALIKES: "0O1lI"`: Characters easily mistaken for each other, left out with `excludeLookAlikes`.
+- `generatePassword(options?: PasswordOptions, properties?: { crypto?: Crypto }): string`: A random password from the chosen sets, holding at least one character of each, drawn without bias (rejection sampling from WebCrypto, and whole passwords missing a set drawn again, so every valid password is as likely).
+- `passwordEntropy(options?: PasswordOptions): number`: The entropy in bits of `generatePassword` with these settings: log2 of how many passwords it can make, every set present (counted exactly by inclusion and exclusion).
+- `type PasswordOptions = unknown`: What `generatePassword` makes: every option is on by default but `excludeLookAlikes`, at 20 characters.
+
+### `@sharadox/credential-web-library/password-generator`
+
+- `PasswordGenerator(properties: PasswordGeneratorProperties): Element`: Makes random passwords and passphrases on the device: every option of `generatePassword` (length, the four sets, avoiding look-alikes) and `generatePassphrase` (words, separator, capitals, a digit), the exact entropy and its strength, Regenerate, Copy (cleared after) and Use This Password.
+- `type GeneratorMode = "password" | "passphrase"`: The generator's two kinds: a random password, or a passphrase of random words.
+- `type PasswordGeneratorProperties = unknown`: What `PasswordGenerator` takes.
+
+### `@sharadox/credential-web-library/password-strength`
+
+- `estimatePasswordStrength(password: string): PasswordStrengthEstimate`: An estimate, nothing more, of how strong a typed password is: each character counts log2 of the size of the sets the password draws from (lowercase 26, uppercase 26, digits 10, ASCII symbols and space 33, anything else 100), except a repeat or a step from the character before (`aa`, `ab`, `ba`), which counts 1 bit.
+- `rateEntropy(entropy: number): PasswordStrength`: The rating of an entropy in bits, with `estimatePasswordStrength`'s limits: for a generated password, whose exact entropy `passwordEntropy` or `passphraseEntropy` gives.
+- `type PasswordStrength = "very-weak" | "weak" | "fair" | "strong" | "very-strong"`: How strong a password seems, as a kebab-case key for the interface to translate.
+- `type PasswordStrengthEstimate = unknown`: What `estimatePasswordStrength` returns: the estimated entropy in bits, and its rating.
+
+### `@sharadox/credential-web-library/proton-pass-import`
+
+- `importProtonPass(input: string | Uint8Array<ArrayBufferLike>, options: ImportOptions): ImportResult`: Imports a Proton Pass export without a password: the zip it downloads (or the `data.json` inside it), or its CSV (`type,name,url,email,username,password,note,totp,createTime,modifyTime,vault`; older files without `type`, `vault` or `email`).
+
+### `@sharadox/credential-web-library/random-index`
+
+- `randomIndex(count: number, properties?: { crypto?: Crypto }): number`: An unbiased random whole number from 0 to `count - 1`, by rejection sampling over 32-bit values from WebCrypto (a plain modulo would make the low numbers more likely whenever `count` doesn't divide 2^32).
+
+### `@sharadox/credential-web-library/url-match`
+
+- `type UrlMatch = "exact" | "subdomain"`: How a saved address matches a page: the same host, or the page is on a subdomain of it.
+- `matchUrl(savedAddress: string, pageAddress: string): UrlMatch | null`: Whether a login's saved address fits a page's address: `exact` for the same host, `subdomain` when the page's host ends with `.` and the saved host, otherwise null.
+- `findLogins(entries: Entry[], pageAddress: string, select?: (entry: Entry) => CredentialItem): Entry[]`: The logins among `entries` with an address that fits `pageAddress` (see `matchUrl`), those with an exact host first, each in its order.
+
+### `@sharadox/credential-web-library/use-clipboard-copy`
+
+- `useClipboardCopy(properties?: ClipboardCopyOptions): ClipboardCopy`: Copies secrets with `copyWithClear`: the clipboard is emptied `after` milliseconds unless it holds something else by then.
+- `type ClipboardCopyOptions = unknown`: What `useClipboardCopy` takes.
+- `type ClipboardCopy = unknown`: What `useClipboardCopy` gives.
+
+### `@sharadox/credential-web-library/use-inactivity-lock`
+
+- `useInactivityLock(properties: InactivityLockHookOptions): InactivityLockHook`: Binds `createInactivityLock` to the page: keys, pointers, the wheel and touches start the time again, coming back to the page too; leaving it locks at once when `lockOnHide` says so.
+- `type InactivityLockHookOptions = unknown`: What `useInactivityLock` takes.
+- `type InactivityLockHook = unknown`: What `useInactivityLock` gives.
+
+### `@sharadox/credential-web-library/vault-menu`
+
+- `VaultMenu(properties: VaultMenuProperties): Element`: The vaults as a side menu (interface-web-library's `SideMenu`): All Items, the account's own vaults and those shared with it, each with its item count and the open one marked, each a link; Add Vault above them, which shows the new vault at once, pending, and takes it back with a notification if the store refuses; and, apart, the invitations not accepted yet, each with Review.
+- `type VaultMenuProperties = unknown`: What `VaultMenu` takes.
+
+### `@sharadox/credential-web-library/vault-rotation-notice`
+
+- `VaultRotationNotice(properties: VaultRotationNoticeProperties): Element | null`: What a vault someone left needs (`vault.rotation`: a member's account or Access was deleted): until a member who may share gives it a new key, its writes are refused.
+- `type VaultRotationNoticeProperties = unknown`: What `VaultRotationNotice` takes.
+
+### `@sharadox/credential-web-library/vault-share-dialog`
+
+- `VaultShareDialog(properties: VaultShareDialogProperties): Element`: Shares a vault: Add a Member by Identifier with the permissions chosen (write, delete, share), saying with the End-to-End Encrypted badge that they'll read everything in it.
+- `type VaultShareDialogProperties = unknown`: What `VaultShareDialog` takes.
